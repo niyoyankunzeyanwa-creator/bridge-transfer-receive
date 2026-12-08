@@ -181,6 +181,9 @@ footer {
     }
 }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/css/intlTelInput.min.css">
+
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/intlTelInput.min.js"></script>
 </head><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <body>
@@ -506,20 +509,35 @@ showRates();
   <button onclick="logOut()">Logout</button>
 </div>
 </body><script>
+const phoneInput = document.querySelector("#signup-phone");
+
+const iti = window.intlTelInput(phoneInput, {
+  initialCountry: "bi",
+  separateDialCode: true,
+  nationalMode: false,
+  loadUtils: () => import(
+    "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js"
+  )
+});
 async function signUp() {
   const fullName = document.getElementById("signup-name").value.trim();
-  const countryCode = document.getElementById("signup-country").value;
-  const phone = document.getElementById("signup-phone").value.trim();
   const email = document.getElementById("signup-email").value.trim();
   const password = document.getElementById("signup-password").value;
+  const message = document.getElementById("auth-message");
 
-  if (!fullName || !phone || !email || !password) {
-    document.getElementById("auth-message").textContent =
-      "Please fill in all fields.";
+  if (!fullName || !email || !password || !phoneInput.value.trim()) {
+    message.textContent = "Please fill in all fields.";
     return;
   }
 
-  const fullPhone = countryCode + phone;
+  await iti.promise;
+
+  if (!iti.isValidNumber()) {
+    message.textContent = "Please enter a valid phone number.";
+    return;
+  }
+
+  const fullPhone = iti.getNumber();
 
   const { error } = await supabaseClient.auth.signUp({
     email: email,
@@ -532,8 +550,9 @@ async function signUp() {
     }
   });
 
-  document.getElementById("auth-message").textContent =
-    error ? error.message : "Account created! Check your email to confirm registration.";
+  message.textContent = error
+    ? error.message
+    : "Account created! Check your email to confirm registration.";
 }
 async function logIn() {
   const email = document.getElementById("login-email").value;
