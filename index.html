@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BRIDGE - Transfer and Receive</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f3f6fb;
+    color: #17243a;
+}
+
+header {
+    background: #102b50;
+    color: white;
+    padding: 22px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.logo {
+    font-size: 27px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.logo span {
+    color: #35d0ad;
+}
+
+header small {
+    color: #d4e5f8;
+}
+
+.container {
+    width: 90%;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+.hero {
+    background: linear-gradient(120deg, #123b6a, #087e83);
+    color: white;
+    padding: 45px 30px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+}
+
+.hero h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.hero p {
+    line-height: 1.6;
+    max-width: 650px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+}
+
+h2 {
+    font-size: 21px;
+    margin-bottom: 17px;
+    color: #123b6a;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin: 12px 0 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ccd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+    background: white;
+}
+
+button {
+    background: #087e83;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+button:hover {
+    background: #06666a;
+}
+
+.result {
+    background: #e9f7f4;
+    border-radius: 9px;
+    padding: 16px;
+    margin-top: 16px;
+    font-weight: bold;
+    line-height: 1.6;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.service {
+    background: #f1f6fb;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.service h3 {
+    color: #087e83;
+    margin-bottom: 8px;
+}
+
+.rate-item {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 14px 0;
+    line-height: 1.7;
+}
+
+.muted {
+    color: #65758a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.warning {
+    background: #fff5df;
+    color: #76510c;
+    padding: 13px;
+    border-radius: 8px;
+    margin-top: 15px;
+    line-height: 1.5;
+    font-size: 13px;
+}
+
+footer {
+    background: #102b50;
+    color: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 35px;
+    line-height: 1.8;
+}
+
+@media(max-width:600px) {
+    header {
+        padding: 18px;
+    }
+    .container {
+        width: 94%;
+    }
+    .hero h1 {
+        font-size: 25px;
+    }
+}
+</style>
+</head><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<body>
+
+<header>
+    <div class="logo">BRIDGE<span>.</span></div>
+    <small>TRANSFER AND RECEIVE</small>
+</header>
+
+<main class="container">
+
+<section class="hero">
+    <h1>Your Currency Information Bridge</h1>
+    <p>
+        Compare community-reported exchange rates,
+        calculate currencies and access payment information
+        across Africa and beyond.
+    </p>
+</section>
+
+<section class="card">
+    <h2>Currency Converter</h2>
+
+    <label>Amount</label>
+    <input type="number" id="amount" value="1" min="0">
+
+    <label>From</label>
+    <select id="from">
+        <option>USD</option>
+        <option>BIF</option>
+        <option>EUR</option>
+        <option>KES</option>
+        <option>UGX</option>
+        <option>TZS</option>
+        <option>RWF</option>
+    </select>
+
+    <label>To</label>
+    <select id="to">
+        <option>BIF</option>
+        <option>USD</option>
+        <option>EUR</option>
+        <option>KES</option>
+        <option>UGX</option>
+        <option>TZS</option>
+        <option>RWF</option>
+    </select>
+
+    <button onclick="convert()">Calculate</button>
+
+    <div class="result" id="conversionResult">
+        Select currencies and calculate.
+    </div>
+
+    <p class="muted">
+        Conversion uses available community-reported rates.
+        If no rate is available, the app will tell you.
+    </p>
+</section>
+
+<section class="card">
+    <h2>Community Market Rates</h2>
+    <p class="muted">
+        Rates reported by customers and sellers.
+        These are not official or independently verified rates.
+    </p>
+
+    <div id="marketRates">
+        No community rates have been submitted yet.
+    </div>
+</section>
+
+<section class="card">
+    <h2>Submit a Market Rate</h2>
+
+    <label>Currency you are giving</label>
+    <select id="sellCurrency">
+        <option>USD</option>
+        <option>BIF</option>
+        <option>EUR</option>
+        <option>KES</option>
+        <option>UGX</option>
+        <option>TZS</option>
+        <option>RWF</option>
+    </select>
+
+    <label>Currency you are receiving</label>
+    <select id="buyCurrency">
+        <option>BIF</option>
+        <option>USD</option>
+        <option>EUR</option>
+        <option>KES</option>
+        <option>UGX</option>
+        <option>TZS</option>
+        <option>RWF</option>
+    </select>
+
+    <label>Rate (amount received for 1 unit given)</label>
+    <input type="number" id="rate" placeholder="Example: 5000" min="0" step="any">
+
+    <label>Type of information</label>
+    <select id="rateType">
+        <option value="quote">Seller or customer quote</option>
+        <option value="completed">Completed exchange reported</option>
+    </select>
+
+    <button onclick="submitRate()">Submit Rate</button>
+
+    <div class="result" id="submitResult" style="display:none"></div>
+
+    <div class="warning">
+        This prototype saves submissions only in this browser.
+        They are not yet shared with other users.
+        Do not submit personal or confidential information.
+    </div>
+</section>
+
+<section class="card">
+    <h2>Our Services</h2>
+
+    <div class="grid">
+        <div class="service">
+            <h3>Exchange Rates</h3>
+            <p>Community-reported market information.</p>
+        </div>
+
+        <div class="service">
+            <h3>Currency Converter</h3>
+            <p>Calculate currency values using available rates.</p>
+        </div>
+
+        <div class="service">
+            <h3>Payment Directory</h3>
+            <p>Discover banks and payment services.</p>
+        </div>
+
+        <div class="service">
+            <h3>My Transactions</h3>
+            <p>Personal transaction records can be added in a future version.</p>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <strong>BRIDGE TRANSFER AND RECEIVE</strong>
+    <p>Connecting currency information across borders.</p>
+    <small>Informational prototype — no money transfers or exchanges are executed.</small>
+</footer>
+
+<script>
+const SUPABASE_URL = "https://gfakanxngbqmebvyzcfz.supabase.co.";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+let reports = [];
+
+try {
+    reports = JSON.parse(localStorage.getItem("bridgeRates")) || [];
+} catch (e) {
+    reports = [];
+}
+
+function saveReports() {
+    localStorage.setItem("bridgeRates", JSON.stringify(reports));
+}
+
+function showRates() {
+    const area = document.getElementById("marketRates");
+
+    if (reports.length === 0) {
+        area.innerHTML = "No community rates have been submitted yet.";
+        return;
+    }
+
+    const groups = {};
+
+    reports.forEach(item => {
+        const key = item.from + "-" + item.to;
+
+        if (!groups[key]) {
+            groups[key] = [];
+        }
+
+        groups[key].push(item);
+    });
+
+    area.innerHTML = "";
+
+    Object.keys(groups).forEach(key => {
+        const items = groups[key];
+        const values = items.map(x => x.rate);
+        const average = values.reduce((a,b) => a+b, 0) / values.length;
+        const minimum = Math.min(...values);
+        const maximum = Math.max(...values);
+        const completed = items.filter(x => x.type === "completed").length;
+        const quotes = items.length - completed;
+
+        const div = document.createElement("div");
+        div.className = "rate-item";
+
+        div.innerHTML =
+            "<strong>" + key.replace("-", " → ") + "</strong><br>" +
+            "Average: " + average.toLocaleString(undefined, {maximumFractionDigits: 4}) + "<br>" +
+            "Range: " + minimum.toLocaleString() + " - " + maximum.toLocaleString() + "<br>" +
+            "<span class='muted'>" + items.length + " reports · " +
+            completed + " completed · " + quotes + " quotes</span>";
+
+        area.appendChild(div);
+    });
+}
+
+function submitRate() {
+    const from = document.getElementById("sellCurrency").value;
+    const to = document.getElementById("buyCurrency").value;
+    const rate = Number(document.getElementById("rate").value);
+    const type = document.getElementById("rateType").value;
+    const result = document.getElementById("submitResult");
+
+    if (from === to) {
+        alert("Choose two different currencies.");
+        return;
+    }
+
+    if (!Number.isFinite(rate) || rate <= 0) {
+        alert("Enter a valid rate.");
+        return;
+    }
+
+    reports.push({
+        from: from,
+        to: to,
+        rate: rate,
+        type: type,
+        date: new Date().toISOString()
+    });
+
+    saveReports();
+    showRates();
+
+    result.style.display = "block";
+    result.textContent = "Your rate has been saved in this browser.";
+
+    document.getElementById("rate").value = "";
+}
+
+function convert() {
+    const amount = Number(document.getElementById("amount").value);
+    const from = document.getElementById("from").value;
+    const to = document.getElementById("to").value;
+    const output = document.getElementById("conversionResult");
+
+    if (!Number.isFinite(amount) || amount < 0) {
+        output.textContent = "Enter a valid amount.";
+        return;
+    }
+
+    if (from === to) {
+        output.textContent = amount.toLocaleString() + " " + to;
+        return;
+    }
+
+    const matching = reports.filter(
+        x => x.from === from && x.to === to
+    );
+
+    if (matching.length === 0) {
+        output.textContent =
+            "No reported rate is available for this currency pair yet.";
+        return;
+    }
+
+    const average = matching.reduce((sum, x) => sum + x.rate, 0) / matching.length;
+    const converted = amount * average;
+
+    output.textContent =
+        amount.toLocaleString() + " " + from + " ≈ " +
+        converted.toLocaleString(undefined, {maximumFractionDigits: 4}) +
+        " " + to + " (community-reported average).";
+}
+
+showRates();
+</script><section id="auth-section">
+  <h2>BRIDGE Account</h2>
+
+  <div>
+    <h3>Create Account / Sign Up</h3>
+    <input type="email" id="signup-email" placeholder="Your email">
+    <input type="password" id="signup-password" placeholder="Create password">
+    <button onclick="signUp()">Sign Up</button>
+  </div>
+
+  <hr>
+
+  <div>
+    <h3>Login</h3>
+    <input type="email" id="login-email" placeholder="Your email">
+    <input type="password" id="login-password" placeholder="Your password">
+    <button onclick="logIn()">Login</button>
+  </div>
+<p id="auth-message"></p>
+</section>
+
+<div id="user-account" style="display:none;">
+  <p>Welcome to BRIDGE!</p>
+  <p id="user-email"></p>
+  <button onclick="logOut()">Logout</button>
+</div>
+</body><script>
+async function signUp() {
+  const email = document.getElementById("signup-email").value;
+  const password = document.getElementById("signup-password").value;
+
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    document.getElementById("auth-message").textContent = error.message;
+    return;
+  }
+
+  if (data.user) {
+    const { error: profileError } = await supabaseClient
+      .from("profiles")
+      .upsert({
+        id: data.user.id,
+        display_name: email.split("@")[0]
+      });
+
+    if (profileError) {
+      document.getElementById("auth-message").textContent =
+        "Account created, but profile could not be saved: " + profileError.message;
+      return;
+    }
+  }
+
+  document.getElementById("auth-message").textContent =
+    "Check your email to confirm registration.";
+}
+
+async function logIn() {
+  const email = document.getElementById("login-email").value;
+  const password = document.getElementById("login-password").value;
+
+  const { error } = await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    document.getElementById("auth-message").textContent = error.message;
+    return;
+  }
+
+  document.getElementById("auth-message").textContent =
+    "Login successful!";
+
+  await checkUser();
+}
+async function logOut() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    document.getElementById("auth-message").textContent = error.message;
+    return;
+  }
+
+  document.getElementById("user-account").style.display = "none";
+  document.getElementById("auth-section").style.display = "block";
+}
+
+async function checkUser() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  if (data.session) {
+    document.getElementById("user-email").textContent =
+      data.session.user.email;
+
+    document.getElementById("user-account").style.display = "block";
+    document.getElementById("auth-section").style.display = "none";
+  } else {
+    document.getElementById("user-account").style.display = "none";
+    document.getElementById("auth-section").style.display = "block";
+  }
+}
+checkUser();
+</script>
+</html>
