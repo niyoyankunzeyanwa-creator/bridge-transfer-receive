@@ -485,7 +485,7 @@ showRates();
   <input type="email" id="signup-email" placeholder="Your email">
 
   <input type="password" id="signup-password" placeholder="Create password">
-
+<input type="password" id="signup-password-confirm" placeholder="Confirm password">
   <button onclick="signUp()">Sign Up</button>
 </div>
     <h3>Login</h3>
@@ -516,13 +516,14 @@ async function signUp() {
   const fullName = document.getElementById("signup-name").value.trim();
   const email = document.getElementById("signup-email").value.trim();
   const password = document.getElementById("signup-password").value;
+  const confirmPassword = document.getElementById("signup-password-confirm").value;
   const message = document.getElementById("auth-message");
 
-  if (!fullName || !email || !password || !phoneInput.value.trim()) {
-    message.textContent = "Please fill in all fields.";
-    return;
-  }
-
+  if (!fullName || !email || !password || !confirmPassword || !phoneInput.value.trim()) {
+    if (password !== confirmPassword) {
+  message.textContent = "Passwords do not match.";
+  return;
+}
   await iti.promise;
 
   if (!iti.isValidNumber()) {
