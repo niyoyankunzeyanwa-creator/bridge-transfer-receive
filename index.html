@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BRIDGE - Transfer and Receive</title>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/css/intlTelInput.min.css">
+
 <style>
 * {
     box-sizing: border-box;
@@ -94,6 +96,17 @@ input, select {
     border-radius: 8px;
     font-size: 16px;
     background: white;
+    margin-bottom: 10px;
+}
+
+.iti {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.iti input {
+    width: 100%;
+    margin-bottom: 0;
 }
 
 button {
@@ -160,6 +173,44 @@ button:hover {
     font-size: 13px;
 }
 
+.auth-card {
+    max-width: 650px;
+    margin: 25px auto;
+}
+
+.auth-card h3 {
+    color: #087e83;
+    margin: 18px 0 10px;
+}
+
+.auth-card input {
+    display: block;
+}
+
+.auth-divider {
+    border-top: 1px solid #e2e8f0;
+    margin: 25px 0;
+}
+
+.link-button {
+    background: none;
+    color: #087e83;
+    padding: 8px 0;
+    margin: 8px 0;
+    text-decoration: underline;
+}
+
+.link-button:hover {
+    background: none;
+    color: #06666a;
+}
+
+#auth-message {
+    margin-top: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
 footer {
     background: #102b50;
     color: white;
@@ -173,18 +224,21 @@ footer {
     header {
         padding: 18px;
     }
+
     .container {
         width: 94%;
     }
+
     .hero h1 {
         font-size: 25px;
     }
 }
 </style>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/css/intlTelInput.min.css">
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/intlTelInput.min.js"></script>
-</head><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+</head>
 
 <body>
 
@@ -246,6 +300,7 @@ footer {
 
 <section class="card">
     <h2>Community Market Rates</h2>
+
     <p class="muted">
         Rates reported by customers and sellers.
         These are not official or independently verified rates.
@@ -327,6 +382,63 @@ footer {
     </div>
 </section>
 
+<section class="card auth-card" id="auth-section">
+
+    <h2>BRIDGE Account</h2>
+
+    <h3>Create Account / Sign Up</h3>
+
+    <label>Nom et Prénom</label>
+    <input type="text" id="signup-name" placeholder="Nom et Prénom">
+
+    <label>Numéro de téléphone</label>
+    <input type="tel" id="signup-phone" placeholder="Numéro de téléphone">
+
+    <label>Email</label>
+    <input type="email" id="signup-email" placeholder="Your email">
+
+    <label>Create password</label>
+    <input type="password" id="signup-password" placeholder="Create password">
+
+    <label>Confirm password</label>
+    <input type="password" id="signup-password-confirm" placeholder="Confirm password">
+
+    <button onclick="signUp()">Sign Up</button>
+
+    <div class="auth-divider"></div>
+
+    <h3>Login</h3>
+
+    <label>Email</label>
+    <input type="email" id="login-email" placeholder="Your email">
+
+    <label>Password</label>
+    <input type="password" id="login-password" placeholder="Your password">
+
+    <button onclick="logIn()">Login</button>
+
+    <br>
+
+    <button class="link-button" onclick="forgotPassword()">
+        Forgot password?
+    </button>
+
+    <p id="auth-message"></p>
+
+</section>
+
+<section class="card auth-card" id="user-account" style="display:none;">
+
+    <h2>My BRIDGE Account</h2>
+
+    <p>Welcome to BRIDGE!</p>
+
+    <p id="user-email"></p>
+
+    <button onclick="logOut()">Logout</button>
+
+</section>
+
 </main>
 
 <footer>
@@ -337,12 +449,29 @@ footer {
 
 <script>
 const SUPABASE_URL = "https://gfakanxngbqmebvyzcfz.supabase.co";
+
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
 );
+
+// PHONE COUNTRY SELECTOR
+
+const phoneInput = document.querySelector("#signup-phone");
+
+const iti = window.intlTelInput(phoneInput, {
+    initialCountry: "bi",
+    separateDialCode: true,
+    nationalMode: false,
+    loadUtils: () => import(
+        "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js"
+    )
+});
+
+// MARKET RATES
+
 let reports = [];
 
 try {
@@ -359,7 +488,7 @@ function showRates() {
     const area = document.getElementById("marketRates");
 
     if (reports.length === 0) {
-        area.innerHTML = "No community rates have been submitted yet.";
+        area.textContent = "No community rates have been submitted yet.";
         return;
     }
 
@@ -379,10 +508,14 @@ function showRates() {
 
     Object.keys(groups).forEach(key => {
         const items = groups[key];
+
         const values = items.map(x => x.rate);
-        const average = values.reduce((a,b) => a+b, 0) / values.length;
+
+        const average = values.reduce((a, b) => a + b, 0) / values.length;
+
         const minimum = Math.min(...values);
         const maximum = Math.max(...values);
+
         const completed = items.filter(x => x.type === "completed").length;
         const quotes = items.length - completed;
 
@@ -405,6 +538,7 @@ function submitRate() {
     const to = document.getElementById("buyCurrency").value;
     const rate = Number(document.getElementById("rate").value);
     const type = document.getElementById("rateType").value;
+
     const result = document.getElementById("submitResult");
 
     if (from === to) {
@@ -438,6 +572,7 @@ function convert() {
     const amount = Number(document.getElementById("amount").value);
     const from = document.getElementById("from").value;
     const to = document.getElementById("to").value;
+
     const output = document.getElementById("conversionResult");
 
     if (!Number.isFinite(amount) || amount < 0) {
@@ -461,6 +596,7 @@ function convert() {
     }
 
     const average = matching.reduce((sum, x) => sum + x.rate, 0) / matching.length;
+
     const converted = amount * average;
 
     output.textContent =
@@ -469,135 +605,169 @@ function convert() {
         " " + to + " (community-reported average).";
 }
 
-showRates();
-</script><section id="auth-section">
-  <h2>BRIDGE Account</h2>
+// SIGN UP
 
-  <div>
-  <h3>Create Account / Sign Up</h3>
-
-  <input type="text" id="signup-name" placeholder="Nom et Prénom">
-
-  <input type="tel" id="signup-phone" placeholder="Numéro de téléphone">
-
-  <input type="tel" id="signup-phone" placeholder="Numéro de téléphone">
-
-  <input type="email" id="signup-email" placeholder="Your email">
-
-  <input type="password" id="signup-password" placeholder="Create password">
-<input type="password" id="signup-password-confirm" placeholder="Confirm password">
-  <button onclick="signUp()">Sign Up</button>
-</div>
-    <h3>Login</h3>
-    <input type="email" id="login-email" placeholder="Your email">
-    <input type="password" id="login-password" placeholder="Your password">
-    <button onclick="logIn()">Login</button>
-  </div>
-<p id="auth-message"></p>
-</section>
-
-<div id="user-account" style="display:none;">
-  <p>Welcome to BRIDGE!</p>
-  <p id="user-email"></p>
-  <button onclick="logOut()">Logout</button>
-</div>
-</body><script>
-const phoneInput = document.querySelector("#signup-phone");
-
-const iti = window.intlTelInput(phoneInput, {
-  initialCountry: "bi",
-  separateDialCode: true,
-  nationalMode: false,
-  loadUtils: () => import(
-    "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js"
-  )
-});
 async function signUp() {
-  const fullName = document.getElementById("signup-name").value.trim();
-  const email = document.getElementById("signup-email").value.trim();
-  const password = document.getElementById("signup-password").value;
-  const confirmPassword = document.getElementById("signup-password-confirm").value;
-  const message = document.getElementById("auth-message");
+    const fullName = document.getElementById("signup-name").value.trim();
 
-  if (!fullName || !email || !password || !confirmPassword || !phoneInput.value.trim()) {
-    if (password !== confirmPassword) {
-  message.textContent = "Passwords do not match.";
-  return;
-}
-  await iti.promise;
+    const email = document.getElementById("signup-email").value.trim();
 
-  if (!iti.isValidNumber()) {
-    message.textContent = "Please enter a valid phone number.";
-    return;
-  }
+    const password = document.getElementById("signup-password").value;
 
-  const fullPhone = iti.getNumber();
+    const confirmPassword = document.getElementById("signup-password-confirm").value;
 
-  const { error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
-    options: {
-      data: {
-        full_name: fullName,
-        phone_number: fullPhone
-      }
+    const message = document.getElementById("auth-message");
+
+    if (
+        !fullName ||
+        !email ||
+        !password ||
+        !confirmPassword ||
+        !phoneInput.value.trim()
+    ) {
+        message.textContent = "Please fill in all fields.";
+        return;
     }
-  });
 
-  message.textContent = error
-    ? error.message
-    : "Account created! Check your email to confirm registration.";
+    if (password !== confirmPassword) {
+        message.textContent = "Passwords do not match.";
+        return;
+    }
+
+    try {
+        await iti.promise;
+
+        if (!iti.isValidNumber()) {
+            message.textContent = "Please enter a valid phone number.";
+            return;
+        }
+
+        const fullPhone = iti.getNumber();
+
+        const { error } = await supabaseClient.auth.signUp({
+            email: email,
+            password: password,
+            options: {
+                data: {
+                    full_name: fullName,
+                    phone_number: fullPhone
+                }
+            }
+        });
+
+        message.textContent = error
+            ? error.message
+            : "Account created! Check your email to confirm registration.";
+
+    } catch (error) {
+        message.textContent = "Registration failed. Please try again.";
+        console.error(error);
+    }
 }
+
+// LOGIN
+
 async function logIn() {
-  const email = document.getElementById("login-email").value;
-  const password = document.getElementById("login-password").value;
+    const email = document.getElementById("login-email").value.trim();
 
-  const { error } = await supabaseClient.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
+    const password = document.getElementById("login-password").value;
 
-  if (error) {
-    document.getElementById("auth-message").textContent = error.message;
-    return;
-  }
+    const message = document.getElementById("auth-message");
 
-  document.getElementById("auth-message").textContent =
-    "Login successful!";
+    if (!email || !password) {
+        message.textContent = "Enter your email and password.";
+        return;
+    }
 
-  await checkUser();
+    const { error } = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+    });
+
+    if (error) {
+        message.textContent = error.message;
+        return;
+    }
+
+    message.textContent = "Login successful!";
+
+    await checkUser();
 }
+
+// FORGOT PASSWORD
+
+async function forgotPassword() {
+    const message = document.getElementById("auth-message");
+
+    const loginEmail = document.getElementById("login-email").value.trim();
+
+    const signupEmail = document.getElementById("signup-email").value.trim();
+
+    const email = loginEmail || signupEmail;
+
+    if (!email) {
+        message.textContent = "Please enter your email first.";
+        return;
+    }
+
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(
+        email,
+        {
+            redirectTo: window.location.origin
+        }
+    );
+
+    message.textContent = error
+        ? error.message
+        : "Password reset link sent. Please check your email.";
+}
+
+// LOGOUT
+
 async function logOut() {
-  const { error } = await supabaseClient.auth.signOut();
+    const { error } = await supabaseClient.auth.signOut();
 
-  if (error) {
-    document.getElementById("auth-message").textContent = error.message;
-    return;
-  }
+    if (error) {
+        document.getElementById("auth-message").textContent = error.message;
+        return;
+    }
 
-  document.getElementById("user-account").style.display = "none";
-  document.getElementById("auth-section").style.display = "block";
+    document.getElementById("user-account").style.display = "none";
+
+    document.getElementById("auth-section").style.display = "block";
 }
+
+// CHECK USER
 
 async function checkUser() {
-  const { data, error } = await supabaseClient.auth.getSession();
+    const { data, error } = await supabaseClient.auth.getSession();
 
-  if (error) {
-    console.error(error);
-    return;
-  }
+    if (error) {
+        console.error(error);
+        return;
+    }
 
-  if (data.session) {
-    document.getElementById("user-email").textContent =
-      data.session.user.email;
+    if (data.session) {
+        document.getElementById("user-email").textContent =
+            data.session.user.email;
 
-    document.getElementById("user-account").style.display = "block";
-    document.getElementById("auth-section").style.display = "none";
-  } else {
-    document.getElementById("user-account").style.display = "none";
-    document.getElementById("auth-section").style.display = "block";
-  }
+        document.getElementById("user-account").style.display = "block";
+
+        document.getElementById("auth-section").style.display = "none";
+
+    } else {
+        document.getElementById("user-account").style.display = "none";
+
+        document.getElementById("auth-section").style.display = "block";
+    }
 }
+
+// INITIALIZE
+
+showRates();
 checkUser();
+
 </script>
+
+</body>
 </html>
