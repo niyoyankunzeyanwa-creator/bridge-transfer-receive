@@ -471,15 +471,27 @@ showRates();
   <h2>BRIDGE Account</h2>
 
   <div>
-    <h3>Create Account / Sign Up</h3>
-    <input type="email" id="signup-email" placeholder="Your email">
-    <input type="password" id="signup-password" placeholder="Create password">
-    <button onclick="signUp()">Sign Up</button>
-  </div>
+  <h3>Create Account / Sign Up</h3>
 
-  <hr>
+  <input type="text" id="signup-name" placeholder="Nom et Prénom">
 
-  <div>
+  <select id="signup-country">
+    <option value="+257">🇧🇮 Burundi (+257)</option>
+    <option value="+250">🇷🇼 Rwanda (+250)</option>
+    <option value="+243">🇨🇩 DR Congo (+243)</option>
+    <option value="+255">🇹🇿 Tanzania (+255)</option>
+    <option value="+254">🇰🇪 Kenya (+254)</option>
+    <option value="+256">🇺🇬 Uganda (+256)</option>
+  </select>
+
+  <input type="tel" id="signup-phone" placeholder="Numéro de téléphone">
+
+  <input type="email" id="signup-email" placeholder="Your email">
+
+  <input type="password" id="signup-password" placeholder="Create password">
+
+  <button onclick="signUp()">Sign Up</button>
+</div>
     <h3>Login</h3>
     <input type="email" id="login-email" placeholder="Your email">
     <input type="password" id="login-password" placeholder="Your password">
@@ -495,18 +507,34 @@ showRates();
 </div>
 </body><script>
 async function signUp() {
-  const email = document.getElementById("signup-email").value;
+  const fullName = document.getElementById("signup-name").value.trim();
+  const countryCode = document.getElementById("signup-country").value;
+  const phone = document.getElementById("signup-phone").value.trim();
+  const email = document.getElementById("signup-email").value.trim();
   const password = document.getElementById("signup-password").value;
+
+  if (!fullName || !phone || !email || !password) {
+    document.getElementById("auth-message").textContent =
+      "Please fill in all fields.";
+    return;
+  }
+
+  const fullPhone = countryCode + phone;
 
   const { error } = await supabaseClient.auth.signUp({
     email: email,
-    password: password
+    password: password,
+    options: {
+      data: {
+        full_name: fullName,
+        phone_number: fullPhone
+      }
+    }
   });
 
   document.getElementById("auth-message").textContent =
-    error ? error.message : "Check your email to confirm registration.";
+    error ? error.message : "Account created! Check your email to confirm registration.";
 }
-
 async function logIn() {
   const email = document.getElementById("login-email").value;
   const password = document.getElementById("login-password").value;
