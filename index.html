@@ -405,7 +405,7 @@ footer small{color:#c7d8e9}
   <a href="#auth-section">Account</a>
  </nav>
 
- <div class="header-actions">
+ <div class="header-actions" id="header-actions">
   <a href="#auth-section" class="btn btn-blue">Login</a>
   <a href="#auth-section" class="btn btn-green">Join BRIDGE</a>
  </div>
@@ -422,12 +422,10 @@ footer small{color:#c7d8e9}
    people, currencies and payment opportunities
    across borders.
   </p>
-
-  <div class="hero-actions">
+<div class="hero-actions" id="hero-actions">
    <a href="#auth-section" class="btn btn-green">Create Account</a>
    <a href="#services" class="btn btn-light">Explore Services</a>
-  </div>
- </div>
+</div>
 
  <div class="hero-visual">
   <div class="symbol">🌍</div>
@@ -933,9 +931,13 @@ async function checkUser(){
   document.getElementById("user-email").textContent=data.session.user.email;
   document.getElementById("user-account").style.display="block";
   document.getElementById("auth-section").style.display="none";
+  document.getElementById("header-actions").style.display="none";
+  document.getElementById("hero-actions").style.display="none";
  }else{
   document.getElementById("user-account").style.display="none";
   document.getElementById("auth-section").style.display="block";
+  document.getElementById("header-actions").style.display="flex";
+  document.getElementById("hero-actions").style.display="flex";
  }
 }
 
