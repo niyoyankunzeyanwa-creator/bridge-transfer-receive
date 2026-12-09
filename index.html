@@ -75,6 +75,35 @@ button{cursor:pointer}
 .dashboard-sidebar a{display:block;width:100%;color:#e6edf7;text-decoration:none;padding:12px;border-radius:8px;font-size:14px;transition:.2s;border:0;background:transparent;text-align:left}
 .dashboard-sidebar a:hover,.dashboard-sidebar a.active{background:#214873;color:white}
 .dashboard-sidebar button{margin-top:18px}
+
+/* ACCOUNT SUBMENU */
+.account-menu-toggle{
+ display:flex!important;
+ justify-content:space-between;
+ align-items:center;
+ cursor:pointer;
+ font-weight:bold;
+}
+.account-submenu{
+ display:none;
+ margin-left:12px;
+ padding-left:10px;
+ border-left:2px solid #16a58b;
+}
+.account-submenu.open{
+ display:block;
+}
+.account-submenu a{
+ font-size:13px!important;
+ padding:10px 12px!important;
+}
+.account-arrow{
+ transition:transform .2s;
+}
+.account-menu-toggle.open .account-arrow{
+ transform:rotate(180deg);
+}
+
 .dashboard-main{flex:1;padding:30px;min-width:0}
 .dashboard-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:15px}
 .dashboard-top h1{color:#102a50;font-size:28px}
@@ -109,6 +138,8 @@ footer small{color:#c7d8e9}
  .sidebar-label{font-size:10px}
  .dashboard-sidebar a{padding:11px 8px;font-size:12px;line-height:1.4;border-bottom:1px solid rgba(255,255,255,.08)}
  .dashboard-sidebar .btn{width:100%;padding:10px 5px;font-size:12px}
+ .account-submenu{margin-left:7px;padding-left:7px}
+ .account-submenu a{font-size:11px!important;padding:10px 6px!important}
  .dashboard-main{flex:1;min-width:245px;padding:20px 13px}
  .dashboard-top{align-items:flex-start;margin-bottom:20px}
  .dashboard-top h1{font-size:19px}
@@ -244,16 +275,28 @@ footer small{color:#c7d8e9}
 <section class="user-dashboard" id="user-account" style="display:none">
  <aside class="dashboard-sidebar">
   <h2>🌍 BRIDGE</h2>
-  <p class="sidebar-label">MY ACCOUNT</p>
+
+  <p class="sidebar-label">MAIN MENU</p>
   <a href="#" class="active" data-view="overview">🏠 Overview</a>
-  <a href="#" data-view="profile">👤 My Profile</a>
   <a href="#" data-view="send">📤 Send Money</a>
   <a href="#" data-view="receive">📥 Receive Money</a>
   <a href="#" data-view="exchange">💱 Exchange</a>
   <a href="#" data-view="p2p">🤝 P2P Marketplace</a>
   <a href="#" data-view="payments">💳 Payment Methods</a>
   <a href="#" data-view="history">📋 Transaction History</a>
-  <a href="#" data-view="settings">⚙️ Settings</a>
+
+  <p class="sidebar-label" style="margin-top:15px">ACCOUNT</p>
+
+  <a href="#" class="account-menu-toggle" id="account-menu-toggle">
+   <span>👤 My Account</span>
+   <span class="account-arrow">⌄</span>
+  </a>
+
+  <div class="account-submenu" id="account-submenu">
+   <a href="#" data-view="profile">👤 My Profile</a>
+   <a href="#" data-view="settings">⚙️ Settings</a>
+  </div>
+
   <button class="btn btn-blue" onclick="logOut()">Logout</button>
  </aside>
 
@@ -525,26 +568,50 @@ const viewTitles={
  history:["Transaction History","Review your local activity"],
  settings:["Settings","Manage your account"]
 };
+
 function openView(name){
  document.querySelectorAll(".dashboard-view").forEach(v=>v.classList.remove("active"));
  const view=document.getElementById("view-"+name);
  if(!view)return;
  view.classList.add("active");
+
  document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>{
   a.classList.toggle("active",a.dataset.view===name);
  });
+
+ // Automatically open My Account for Profile and Settings
+ const accountToggle=document.getElementById("account-menu-toggle");
+ const accountSubmenu=document.getElementById("account-submenu");
+
+ if(name==="profile"||name==="settings"){
+  accountToggle.classList.add("open");
+  accountSubmenu.classList.add("open");
+ }
+
  document.getElementById("dashboard-title").textContent=viewTitles[name][0];
  document.getElementById("dashboard-subtitle").textContent=viewTitles[name][1];
+
  if(name==="profile")loadProfile();
  if(name==="p2p")showP2P();
  if(name==="payments")showPaymentMethods();
  if(name==="history")showHistory();
 }
+
 document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>{
  a.addEventListener("click",e=>{
   e.preventDefault();
   openView(a.dataset.view);
  });
+});
+
+// MY ACCOUNT SUBMENU TOGGLE
+const accountToggle=document.getElementById("account-menu-toggle");
+const accountSubmenu=document.getElementById("account-submenu");
+
+accountToggle.addEventListener("click",function(e){
+ e.preventDefault();
+ accountToggle.classList.toggle("open");
+ accountSubmenu.classList.toggle("open");
 });
 
 // PROFILE
