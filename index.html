@@ -11,556 +11,127 @@
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-
-:root{
- --navy:#102b50;
- --blue:#1765a8;
- --green:#16a58b;
- --light:#f3f7fc;
- --text:#172b45;
- --muted:#708198;
-}
-
+:root{--navy:#102b50;--blue:#1765a8;--green:#16a58b;--light:#f3f7fc;--text:#172b45;--muted:#708198}
 html{scroll-behavior:smooth}
-
-body{
- font-family:Arial,sans-serif;
- background:var(--light);
- color:var(--text);
-}
-
-header{
- background:white;
- padding:17px 6%;
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:15px;
- box-shadow:0 3px 15px rgba(0,0,0,.06);
- position:sticky;
- top:0;
- z-index:10;
-}
-
-.logo{
- font-size:27px;
- font-weight:900;
- letter-spacing:2px;
- color:var(--navy);
-}
-
+body{font-family:Arial,sans-serif;background:var(--light);color:var(--text)}
+header{background:white;padding:17px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;box-shadow:0 3px 15px rgba(0,0,0,.06);position:sticky;top:0;z-index:10}
+.logo{font-size:27px;font-weight:900;letter-spacing:2px;color:var(--navy)}
 .logo span{color:var(--green)}
-
-.brand small{
- display:block;
- color:var(--muted);
- font-size:10px;
- letter-spacing:2px;
- margin-top:3px;
-}
-
-nav{
- display:flex;
- flex-wrap:wrap;
- gap:19px;
- align-items:center;
-}
-
-nav a{
- color:var(--navy);
- text-decoration:none;
- font-size:14px;
- font-weight:bold;
-}
-
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:3px}
+nav{display:flex;flex-wrap:wrap;gap:19px;align-items:center}
+nav a{color:var(--navy);text-decoration:none;font-size:14px;font-weight:bold}
 nav a:hover{color:var(--green)}
-
-.header-actions{
- display:flex;
- gap:9px;
- align-items:center;
-}
-
-.btn{
- border:0;
- padding:12px 19px;
- border-radius:9px;
- cursor:pointer;
- font-weight:bold;
- font-size:14px;
- text-decoration:none;
- display:inline-block;
- text-align:center;
-}
-
+.header-actions{display:flex;gap:9px;align-items:center}
+.btn{border:0;padding:12px 19px;border-radius:9px;cursor:pointer;font-weight:bold;font-size:14px;text-decoration:none;display:inline-block;text-align:center}
 .btn-green{background:var(--green);color:white}
 .btn-blue{background:var(--navy);color:white}
 .btn-light{background:#e8f3f7;color:var(--navy)}
 .btn:hover{opacity:.88}
-
-.container{
- width:90%;
- max-width:1180px;
- margin:30px auto;
-}
-
-.hero{
- background:linear-gradient(120deg,#102b50,#1765a8,#078d83);
- border-radius:20px;
- padding:55px 40px;
- color:white;
- display:grid;
- grid-template-columns:1.5fr 1fr;
- gap:25px;
- align-items:center;
- margin-bottom:30px;
- overflow:hidden;
-}
-
-.hero h1{
- font-size:39px;
- line-height:1.2;
- margin-bottom:17px;
-}
-
-.hero p{
- line-height:1.8;
- color:#e1edf8;
- max-width:570px;
-}
-
-.hero-actions{
- display:flex;
- gap:12px;
- flex-wrap:wrap;
- margin-top:25px;
-}
-
+.container{width:90%;max-width:1180px;margin:30px auto}
+.hero{background:linear-gradient(120deg,#102b50,#1765a8,#078d83);border-radius:20px;padding:55px 40px;color:white;display:grid;grid-template-columns:1.5fr 1fr;gap:25px;align-items:center;margin-bottom:30px;overflow:hidden}
+.hero h1{font-size:39px;line-height:1.2;margin-bottom:17px}
+.hero p{line-height:1.8;color:#e1edf8;max-width:570px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}
 .hero .btn-light{background:white;color:var(--navy)}
-
-.hero-visual{
- background:rgba(255,255,255,.12);
- border:1px solid rgba(255,255,255,.2);
- border-radius:18px;
- padding:25px;
- text-align:center;
-}
-
+.hero-visual{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:25px;text-align:center}
 .hero-visual .symbol{font-size:75px;margin-bottom:12px}
 .hero-visual h3{margin-bottom:8px}
 .hero-visual p{font-size:13px}
-
-.section-title{
- font-size:23px;
- color:var(--navy);
- margin-bottom:18px;
-}
-
-.quick-grid{
- display:grid;
- grid-template-columns:repeat(4,1fr);
- gap:17px;
- margin-bottom:30px;
-}
-
-.quick-card{
- background:white;
- padding:23px 15px;
- border-radius:15px;
- text-align:center;
- box-shadow:0 4px 15px rgba(0,0,0,.04);
- border:1px solid #edf1f6;
-}
-
+.section-title{font-size:23px;color:var(--navy);margin-bottom:18px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;margin-bottom:30px}
+.quick-card{background:white;padding:23px 15px;border-radius:15px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.04);border:1px solid #edf1f6}
 .quick-card .symbol{font-size:31px;margin-bottom:12px}
 .quick-card h3{color:var(--navy);margin-bottom:8px;font-size:17px}
 .quick-card p{font-size:12px;color:var(--muted);line-height:1.5}
 .quick-card .btn{margin-top:14px;padding:9px 13px;font-size:12px}
-
-.card{
- background:white;
- padding:25px;
- border-radius:15px;
- margin-bottom:23px;
- box-shadow:0 4px 17px rgba(0,0,0,.045);
-}
-
-h2{
- font-size:21px;
- color:var(--navy);
- margin-bottom:17px;
-}
-
-label{
- display:block;
- font-weight:bold;
- font-size:14px;
- margin:13px 0 7px;
-}
-
-input,select{
- width:100%;
- padding:13px;
- border:1px solid #d5deea;
- border-radius:9px;
- font-size:15px;
- background:white;
- margin-bottom:10px;
-}
-
-input:focus,select:focus{
- outline:2px solid #b4e5db;
- border-color:var(--green);
-}
-
+.card{background:white;padding:25px;border-radius:15px;margin-bottom:23px;box-shadow:0 4px 17px rgba(0,0,0,.045)}
+h2{font-size:21px;color:var(--navy);margin-bottom:17px}
+label{display:block;font-weight:bold;font-size:14px;margin:13px 0 7px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #d5deea;border-radius:9px;font-size:15px;background:white;margin-bottom:10px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #b4e5db;border-color:var(--green)}
 button{cursor:pointer}
-
 .iti{width:100%;margin-bottom:10px}
 .iti input{width:100%;margin-bottom:0}
-
-.grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
- gap:16px;
-}
-
-.service{
- background:#f1f6fb;
- padding:22px;
- border-radius:12px;
- border:1px solid #e7eef6;
-}
-
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.service{background:#f1f6fb;padding:22px;border-radius:12px;border:1px solid #e7eef6}
 .service h3{color:var(--green);margin-bottom:9px}
 .service p{font-size:14px;line-height:1.6;color:var(--muted)}
-
-.result{
- background:#e9f7f4;
- border-radius:9px;
- padding:16px;
- margin-top:15px;
- font-weight:bold;
- line-height:1.6;
- overflow-wrap:anywhere;
-}
-
-.rate-item{
- border-bottom:1px solid #e5ebf2;
- padding:15px 0;
- line-height:1.8;
-}
-
+.result{background:#e9f7f4;border-radius:9px;padding:16px;margin-top:15px;font-weight:bold;line-height:1.6;overflow-wrap:anywhere}
+.rate-item{border-bottom:1px solid #e5ebf2;padding:15px 0;line-height:1.8}
 .muted{color:var(--muted);font-size:13px;line-height:1.6}
-
-.warning{
- background:#fff5df;
- color:#76510c;
- padding:14px;
- border-radius:9px;
- margin-top:15px;
- font-size:13px;
- line-height:1.6;
-}
-
+.warning{background:#fff5df;color:#76510c;padding:14px;border-radius:9px;margin-top:15px;font-size:13px;line-height:1.6}
 .auth-card{max-width:680px;margin:25px auto}
 .auth-card h3{color:var(--green);margin:18px 0 10px}
+.auth-divider{border-top:1px solid #e5ebf2;margin:25px 0}
+.link-button{background:none;color:var(--green);border:0;padding:10px 0;text-decoration:underline}
+#auth-message{margin-top:15px;line-height:1.6;overflow-wrap:anywhere}
 
-.auth-divider{
- border-top:1px solid #e5ebf2;
- margin:25px 0;
-}
-
-.link-button{
- background:none;
- color:var(--green);
- border:0;
- padding:10px 0;
- text-decoration:underline;
-}
-
-#auth-message{
- margin-top:15px;
- line-height:1.6;
- overflow-wrap:anywhere;
-}
-
-/* USER DASHBOARD */
-
-.user-dashboard{
- display:flex;
- flex-direction:row;
- align-items:stretch;
- width:100%;
- min-height:650px;
- background:#f4f7fb;
- border-radius:16px;
- overflow:hidden;
- margin:30px 0;
- color:#183153;
-}
-
-.dashboard-sidebar{
- width:250px;
- min-width:250px;
- flex-shrink:0;
- background:#102a50;
- padding:28px 18px;
- display:flex;
- flex-direction:column;
- gap:12px;
-}
-
-.dashboard-sidebar h2{
- color:white;
- font-size:25px;
- margin-bottom:20px;
-}
-
-.sidebar-label{
- color:#9db5d1;
- font-size:12px;
- margin-bottom:8px;
-}
-
-.dashboard-sidebar a{
- display:block;
- width:100%;
- color:#e6edf7;
- text-decoration:none;
- padding:12px;
- border-radius:8px;
- font-size:14px;
- transition:.2s;
-}
-
-.dashboard-sidebar a:hover{
- background:#214873;
- color:white;
-}
-
-.dashboard-sidebar button{margin-top:auto}
-
-.dashboard-main{
- flex:1;
- padding:35px;
- min-width:0;
-}
-
-.dashboard-top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- margin-bottom:30px;
- gap:15px;
-}
-
-.dashboard-top h1{
- color:#102a50;
- font-size:28px;
-}
-
-.dashboard-top p{
- color:#718096;
- margin-top:8px;
-}
-
-.profile-avatar{
- width:55px;
- height:55px;
- min-width:55px;
- background:#dce8f5;
- border-radius:50%;
- display:grid;
- place-items:center;
- font-size:27px;
-}
-
-.account-welcome{
- background:white;
- padding:25px;
- border-radius:14px;
- margin-bottom:25px;
- box-shadow:0 3px 12px rgba(0,0,0,.04);
-}
-
+/* DASHBOARD */
+.user-dashboard{display:flex;flex-direction:row;align-items:stretch;width:100%;min-height:650px;background:#f4f7fb;border-radius:16px;overflow:hidden;margin:30px 0;color:#183153}
+.dashboard-sidebar{width:250px;min-width:250px;flex-shrink:0;background:#102a50;padding:28px 18px;display:flex;flex-direction:column;gap:9px}
+.dashboard-sidebar h2{color:white;font-size:25px;margin-bottom:20px}
+.sidebar-label{color:#9db5d1;font-size:12px;margin-bottom:8px}
+.dashboard-sidebar a{display:block;width:100%;color:#e6edf7;text-decoration:none;padding:12px;border-radius:8px;font-size:14px;transition:.2s;border:0;background:transparent;text-align:left}
+.dashboard-sidebar a:hover,.dashboard-sidebar a.active{background:#214873;color:white}
+.dashboard-sidebar button{margin-top:18px}
+.dashboard-main{flex:1;padding:30px;min-width:0}
+.dashboard-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:15px}
+.dashboard-top h1{color:#102a50;font-size:28px}
+.dashboard-top p{color:#718096;margin-top:8px}
+.profile-avatar{width:55px;height:55px;min-width:55px;background:#dce8f5;border-radius:50%;display:grid;place-items:center;font-size:27px}
+.account-welcome{background:white;padding:25px;border-radius:14px;margin-bottom:25px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
 .account-welcome h2{margin-bottom:10px}
 .account-welcome p{color:#64748b;margin-top:8px}
-
-.dashboard-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:18px;
-}
-
-.dashboard-card{
- background:white;
- padding:23px;
- border-radius:13px;
- border:1px solid #e5ebf2;
- transition:.2s;
- min-width:0;
-}
-
-.dashboard-card:hover{
- transform:translateY(-3px);
- box-shadow:0 7px 18px rgba(0,0,0,.07);
-}
-
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.dashboard-card{background:white;padding:23px;border-radius:13px;border:1px solid #e5ebf2;transition:.2s;min-width:0;cursor:pointer}
+.dashboard-card:hover{transform:translateY(-3px);box-shadow:0 7px 18px rgba(0,0,0,.07)}
 .dashboard-card span{font-size:28px}
 .dashboard-card h3{color:#102a50;margin:12px 0 7px}
 .dashboard-card p{color:#718096;font-size:14px;line-height:1.5}
-
-footer{
- background:var(--navy);
- color:white;
- padding:35px 6%;
- margin-top:40px;
- text-align:center;
- line-height:2;
-}
-
+.dashboard-view{display:none}
+.dashboard-view.active{display:block}
+.view-heading{margin-bottom:20px}
+.view-heading h2{margin-bottom:7px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.data-list{margin-top:15px}
+.data-item{background:#f4f7fb;border:1px solid #e4ebf3;padding:14px;border-radius:10px;margin:10px 0;line-height:1.7;overflow-wrap:anywhere}
+.empty-state{padding:22px;background:#f4f7fb;border-radius:10px;color:#708198;text-align:center;margin-top:15px}
+.small-danger{background:#fff0f0;color:#a52b2b;border:0;border-radius:7px;padding:8px 11px}
+footer{background:var(--navy);color:white;padding:35px 6%;margin-top:40px;text-align:center;line-height:2}
 footer small{color:#c7d8e9}
-
-/* TABLET */
-
-@media(max-width:850px){
- .hero{grid-template-columns:1fr}
- .quick-grid{grid-template-columns:repeat(2,1fr)}
- nav{gap:12px}
-}
-
-/* PHONE: SIDEBAR LEFT, CONTENT RIGHT */
-
+@media(max-width:850px){.hero{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}nav{gap:12px}}
 @media(max-width:700px){
-
- .user-dashboard{
-  display:flex;
-  flex-direction:row;
-  align-items:stretch;
-  width:100%;
-  min-height:650px;
-  overflow-x:auto;
-  overflow-y:hidden;
- }
-
- .dashboard-sidebar{
-  width:165px;
-  min-width:165px;
-  flex:0 0 165px;
-  padding:22px 10px;
-  gap:9px;
- }
-
- .dashboard-sidebar h2{
-  font-size:20px;
-  margin-bottom:14px;
- }
-
- .sidebar-label{
-  font-size:10px;
- }
-
- .dashboard-sidebar a{
-  display:block;
-  width:100%;
-  padding:11px 8px;
-  font-size:12px;
-  line-height:1.4;
-  border-bottom:1px solid rgba(255,255,255,.08);
- }
-
- .dashboard-sidebar .btn{
-  width:100%;
-  padding:10px 5px;
-  font-size:12px;
- }
-
- .dashboard-main{
-  flex:1;
-  min-width:230px;
-  padding:20px 13px;
- }
-
- .dashboard-top{
-  align-items:flex-start;
-  margin-bottom:20px;
- }
-
- .dashboard-top h1{
-  font-size:19px;
- }
-
- .dashboard-top p{
-  font-size:12px;
- }
-
- .profile-avatar{
-  width:40px;
-  height:40px;
-  min-width:40px;
-  font-size:20px;
- }
-
- .account-welcome{
-  padding:17px;
-  margin-bottom:18px;
- }
-
- .account-welcome h2{
-  font-size:17px;
- }
-
- .account-welcome p{
-  font-size:12px;
-  overflow-wrap:anywhere;
- }
-
- .dashboard-grid{
-  grid-template-columns:1fr;
-  gap:12px;
- }
-
- .dashboard-card{
-  padding:17px;
- }
-
- .dashboard-card h3{
-  font-size:15px;
- }
-
- .dashboard-card p{
-  font-size:12px;
- }
+ .user-dashboard{display:flex;flex-direction:row;align-items:stretch;width:100%;min-height:650px;overflow-x:auto;overflow-y:hidden}
+ .dashboard-sidebar{width:165px;min-width:165px;flex:0 0 165px;padding:22px 10px;gap:9px}
+ .dashboard-sidebar h2{font-size:20px;margin-bottom:14px}
+ .sidebar-label{font-size:10px}
+ .dashboard-sidebar a{padding:11px 8px;font-size:12px;line-height:1.4;border-bottom:1px solid rgba(255,255,255,.08)}
+ .dashboard-sidebar .btn{width:100%;padding:10px 5px;font-size:12px}
+ .dashboard-main{flex:1;min-width:245px;padding:20px 13px}
+ .dashboard-top{align-items:flex-start;margin-bottom:20px}
+ .dashboard-top h1{font-size:19px}
+ .dashboard-top p{font-size:12px}
+ .profile-avatar{width:40px;height:40px;min-width:40px;font-size:20px}
+ .account-welcome{padding:17px;margin-bottom:18px}
+ .account-welcome h2{font-size:17px}
+ .account-welcome p{font-size:12px;overflow-wrap:anywhere}
+ .dashboard-grid{grid-template-columns:1fr;gap:12px}
+ .dashboard-card{padding:17px}
+ .dashboard-card h3{font-size:15px}
+ .dashboard-card p{font-size:12px}
+ .dashboard-main .card{padding:16px}
+ .form-row{grid-template-columns:1fr}
 }
-
-/* SMALL PHONE */
-
 @media(max-width:600px){
-
  header{padding:15px 4%}
-
- nav{
-  width:100%;
-  justify-content:center;
-  gap:13px;
- }
-
+ nav{width:100%;justify-content:center;gap:13px}
  nav a{font-size:12px}
-
- .header-actions{
-  width:100%;
-  justify-content:center;
- }
-
- .container{
-  width:94%;
-  margin:18px auto;
- }
-
+ .header-actions{width:100%;justify-content:center}
+ .container{width:94%;margin:18px auto}
  .hero{padding:35px 23px}
  .hero h1{font-size:29px}
-
  .quick-grid{gap:10px}
  .quick-card{padding:18px 9px}
  .card{padding:19px}
@@ -569,13 +140,11 @@ footer small{color:#c7d8e9}
 </head>
 
 <body>
-
 <header>
  <div class="brand">
   <div class="logo">BRIDGE<span>.</span></div>
   <small>TRANSFER AND RECEIVE</small>
  </div>
-
  <nav>
   <a href="#home">Home</a>
   <a href="#services">Services</a>
@@ -583,7 +152,6 @@ footer small{color:#c7d8e9}
   <a href="#market">Market Rates</a>
   <a href="#auth-section">Account</a>
  </nav>
-
  <div class="header-actions" id="header-actions">
   <a href="#auth-section" class="btn btn-blue">Login</a>
   <a href="#auth-section" class="btn btn-green">Join BRIDGE</a>
@@ -591,24 +159,15 @@ footer small{color:#c7d8e9}
 </header>
 
 <main class="container">
-
-<!-- HOME -->
-
 <section class="hero" id="home">
  <div>
   <h1>Move Money.<br>Connect the World.</h1>
-  <p>
-   Welcome to BRIDGE, your platform for connecting
-   people, currencies and payment opportunities
-   across borders.
-  </p>
-
+  <p>Welcome to BRIDGE, your platform for connecting people, currencies and payment opportunities across borders.</p>
   <div class="hero-actions" id="hero-actions">
    <a href="#auth-section" class="btn btn-green">Create Account</a>
    <a href="#services" class="btn btn-light">Explore Services</a>
   </div>
  </div>
-
  <div class="hero-visual">
   <div class="symbol">🌍</div>
   <h3>One Bridge. Many Opportunities.</h3>
@@ -616,309 +175,239 @@ footer small{color:#c7d8e9}
  </div>
 </section>
 
-<!-- QUICK ACTIONS -->
-
 <h2 class="section-title">What would you like to do?</h2>
-
 <section class="quick-grid">
-
- <div class="quick-card">
-  <div class="symbol">📤</div>
-  <h3>Send Money</h3>
-  <p>Find payment and transfer opportunities.</p>
-  <a href="#auth-section" class="btn btn-blue">Get Started</a>
- </div>
-
- <div class="quick-card">
-  <div class="symbol">📥</div>
-  <h3>Receive Money</h3>
-  <p>Connect with people who need your service.</p>
-  <a href="#auth-section" class="btn btn-blue">Get Started</a>
- </div>
-
- <div class="quick-card">
-  <div class="symbol">🔄</div>
-  <h3>Exchange</h3>
-  <p>Compare available currency information.</p>
-  <a href="#converter" class="btn btn-blue">Calculate</a>
- </div>
-
- <div class="quick-card">
-  <div class="symbol">🤝</div>
-  <h3>P2P Marketplace</h3>
-  <p>Discover peer-to-peer exchange offers.</p>
-  <a href="#market" class="btn btn-blue">Explore</a>
- </div>
-
+ <div class="quick-card"><div class="symbol">📤</div><h3>Send Money</h3><p>Find payment and transfer opportunities.</p><a href="#auth-section" class="btn btn-blue">Get Started</a></div>
+ <div class="quick-card"><div class="symbol">📥</div><h3>Receive Money</h3><p>Connect with people who need your service.</p><a href="#auth-section" class="btn btn-blue">Get Started</a></div>
+ <div class="quick-card"><div class="symbol">🔄</div><h3>Exchange</h3><p>Compare available currency information.</p><a href="#converter" class="btn btn-blue">Calculate</a></div>
+ <div class="quick-card"><div class="symbol">🤝</div><h3>P2P Marketplace</h3><p>Discover peer-to-peer exchange offers.</p><a href="#market" class="btn btn-blue">Explore</a></div>
 </section>
-
-<!-- SERVICES -->
 
 <section class="card" id="services">
  <h2>Our Services</h2>
-
  <div class="grid">
-  <div class="service">
-   <h3>🌍 Exchange Rates</h3>
-   <p>Community-reported currency information.</p>
-  </div>
-
-  <div class="service">
-   <h3>💱 Currency Converter</h3>
-   <p>Calculate currency values using available rates.</p>
-  </div>
-
-  <div class="service">
-   <h3>🏦 Payment Directory</h3>
-   <p>Discover banks and payment services.</p>
-  </div>
-
-  <div class="service">
-   <h3>📋 My Transactions</h3>
-   <p>Transaction history will be added in a future version.</p>
-  </div>
+  <div class="service"><h3>🌍 Exchange Rates</h3><p>Community-reported currency information.</p></div>
+  <div class="service"><h3>💱 Currency Converter</h3><p>Calculate currency values using available rates.</p></div>
+  <div class="service"><h3>🏦 Payment Directory</h3><p>Discover banks and payment services.</p></div>
+  <div class="service"><h3>📋 My Transactions</h3><p>View your locally saved prototype activity.</p></div>
  </div>
 </section>
-
-<!-- COMMUNITY MARKET RATES -->
 
 <section class="card" id="market">
  <h2>Community Market Rates</h2>
- <p class="muted">
-  Rates reported by customers and sellers.
-  They are not independently verified.
- </p>
-
- <div id="marketRates">
-  No community rates have been submitted yet.
- </div>
+ <p class="muted">Rates reported by customers and sellers. They are not independently verified.</p>
+ <div id="marketRates">No community rates have been submitted yet.</div>
 </section>
-
-<!-- SUBMIT RATE -->
 
 <section class="card" id="submit-rate">
  <h2>Submit a Market Rate</h2>
-
  <label>Currency you are giving</label>
- <select id="sellCurrency">
-  <option>USD</option>
-  <option>BIF</option>
-  <option>EUR</option>
-  <option>KES</option>
-  <option>UGX</option>
-  <option>TZS</option>
-  <option>RWF</option>
- </select>
-
+ <select id="sellCurrency"><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
  <label>Currency you are receiving</label>
- <select id="buyCurrency">
-  <option>BIF</option>
-  <option>USD</option>
-  <option>EUR</option>
-  <option>KES</option>
-  <option>UGX</option>
-  <option>TZS</option>
-  <option>RWF</option>
- </select>
-
+ <select id="buyCurrency"><option>BIF</option><option>USD</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
  <label>Rate (received for 1 unit given)</label>
  <input type="number" id="rate" placeholder="Example: 5000" min="0" step="any">
-
  <label>Type of information</label>
- <select id="rateType">
-  <option value="quote">Seller or customer quote</option>
-  <option value="completed">Completed exchange reported</option>
- </select>
-
+ <select id="rateType"><option value="quote">Seller or customer quote</option><option value="completed">Completed exchange reported</option></select>
  <button class="btn btn-green" onclick="submitRate()">Submit Rate</button>
-
  <div class="result" id="submitResult" style="display:none"></div>
-
- <div class="warning">
-  Prototype notice: submissions are currently saved only
-  in this browser. They are not yet shared with other users.
- </div>
+ <div class="warning">Prototype notice: submissions are currently saved only in this browser. They are not yet shared with other users.</div>
 </section>
 
-<!-- ACCOUNT SIGN UP AND LOGIN -->
-
 <section class="card auth-card" id="auth-section">
-
  <h2>BRIDGE Account</h2>
-
  <h3>Create Account / Sign Up</h3>
-
  <label>Nom et Prénom</label>
  <input type="text" id="signup-name" placeholder="Nom et Prénom">
-
  <label>Numéro de téléphone</label>
  <input type="tel" id="signup-phone" placeholder="Numéro de téléphone">
-
  <label>Email</label>
  <input type="email" id="signup-email" placeholder="Your email">
-
  <label>Create password</label>
  <input type="password" id="signup-password" placeholder="Create password">
-
  <label>Confirm password</label>
  <input type="password" id="signup-password-confirm" placeholder="Confirm password">
-
  <button class="btn btn-green" onclick="signUp()">Create My Account</button>
-
  <div class="auth-divider"></div>
-
  <h3>Login</h3>
-
  <label>Email</label>
  <input type="email" id="login-email" placeholder="Your email">
-
  <label>Password</label>
  <input type="password" id="login-password" placeholder="Your password">
-
  <button class="btn btn-blue" onclick="logIn()">Login</button>
-
  <br>
-
- <button class="link-button" onclick="forgotPassword()">
-  Forgot password?
- </button>
-
+ <button class="link-button" onclick="forgotPassword()">Forgot password?</button>
  <p id="auth-message"></p>
 </section>
 
-<!-- USER DASHBOARD -->
-
+<!-- DASHBOARD -->
 <section class="user-dashboard" id="user-account" style="display:none">
-
  <aside class="dashboard-sidebar">
   <h2>🌍 BRIDGE</h2>
   <p class="sidebar-label">MY ACCOUNT</p>
-
-  <a href="#account-overview">Overview</a>
-  <a href="#my-profile">My Profile</a>
-  <a href="#send-money">Send Money</a>
-  <a href="#receive-money">Receive Money</a>
-  <a href="#exchange">Exchange</a>
-  <a href="#p2p-marketplace">P2P Marketplace</a>
-  <a href="#payment-methods">Payment Methods</a>
-  <a href="#transaction-history">Transaction History</a>
-  <a href="#account-settings">Settings</a>
-
+  <a href="#" class="active" data-view="overview">🏠 Overview</a>
+  <a href="#" data-view="profile">👤 My Profile</a>
+  <a href="#" data-view="send">📤 Send Money</a>
+  <a href="#" data-view="receive">📥 Receive Money</a>
+  <a href="#" data-view="exchange">💱 Exchange</a>
+  <a href="#" data-view="p2p">🤝 P2P Marketplace</a>
+  <a href="#" data-view="payments">💳 Payment Methods</a>
+  <a href="#" data-view="history">📋 Transaction History</a>
+  <a href="#" data-view="settings">⚙️ Settings</a>
   <button class="btn btn-blue" onclick="logOut()">Logout</button>
  </aside>
 
- <div class="dashboard-main" id="account-overview">
-
+ <div class="dashboard-main">
   <div class="dashboard-top">
-   <div>
-    <h1>Welcome to BRIDGE!</h1>
-    <p>Your account overview</p>
-   </div>
+   <div><h1 id="dashboard-title">Welcome to BRIDGE!</h1><p id="dashboard-subtitle">Your account overview</p></div>
    <div class="profile-avatar">👤</div>
   </div>
 
-  <div class="account-welcome">
-   <h2>My BRIDGE Account</h2>
-   <p id="user-email"></p>
-   <p>Welcome to your personal account.</p>
+  <!-- OVERVIEW -->
+  <div class="dashboard-view active" id="view-overview">
+   <div class="account-welcome">
+    <h2>My BRIDGE Account</h2>
+    <p id="user-email"></p>
+    <p id="welcome-name">Welcome to your personal account.</p>
+   </div>
+   <div class="dashboard-grid">
+    <div class="dashboard-card" onclick="openView('profile')"><span>👤</span><h3>My Profile</h3><p>Manage your personal information.</p></div>
+    <div class="dashboard-card" onclick="openView('send')"><span>💸</span><h3>Send Money</h3><p>Prepare a transfer request.</p></div>
+    <div class="dashboard-card" onclick="openView('receive')"><span>📥</span><h3>Receive Money</h3><p>Prepare a receive request.</p></div>
+    <div class="dashboard-card" onclick="openView('exchange')"><span>💱</span><h3>Exchange</h3><p>Calculate currency exchange.</p></div>
+    <div class="dashboard-card" onclick="openView('p2p')"><span>🌐</span><h3>P2P Marketplace</h3><p>Explore reported community rates.</p></div>
+    <div class="dashboard-card" onclick="openView('payments')"><span>💳</span><h3>Payment Methods</h3><p>Manage your payment methods.</p></div>
+    <div class="dashboard-card" onclick="openView('history')"><span>📋</span><h3>Transaction History</h3><p>View your saved activity.</p></div>
+    <div class="dashboard-card" onclick="openView('settings')"><span>⚙️</span><h3>Settings</h3><p>Manage account settings.</p></div>
+   </div>
   </div>
 
-  <div class="dashboard-grid">
-
-   <div class="dashboard-card" id="my-profile">
-    <span>👤</span>
-    <h3>My Profile</h3>
-    <p>Manage your personal information.</p>
+  <!-- PROFILE -->
+  <div class="dashboard-view" id="view-profile">
+   <div class="view-heading"><h2>My Profile</h2><p class="muted">Update your personal information.</p></div>
+   <div class="card">
+    <label>Full name</label><input id="profile-name" type="text" placeholder="Your full name">
+    <label>Email address</label><input id="profile-email" type="email" disabled>
+    <label>Phone number</label><input id="profile-phone" type="tel" placeholder="+257...">
+    <button class="btn btn-green" onclick="saveProfile()">Save Profile</button>
+    <p id="profile-message" class="muted"></p>
    </div>
-
-   <div class="dashboard-card" id="send-money">
-    <span>💸</span>
-    <h3>Send Money</h3>
-    <p>Send money across borders.</p>
-   </div>
-
-   <div class="dashboard-card" id="receive-money">
-    <span>📥</span>
-    <h3>Receive Money</h3>
-    <p>Receive money from others.</p>
-   </div>
-
-   <div class="dashboard-card" id="exchange">
-    <span>💱</span>
-    <h3>Exchange</h3>
-    <p>Explore currency exchange rates.</p>
-   </div>
-
-   <div class="dashboard-card" id="p2p-marketplace">
-    <span>🌐</span>
-    <h3>P2P Marketplace</h3>
-    <p>Explore community offers.</p>
-   </div>
-
-   <div class="dashboard-card" id="payment-methods">
-    <span>💳</span>
-    <h3>Payment Methods</h3>
-    <p>Manage your payment methods.</p>
-   </div>
-
-   <div class="dashboard-card" id="transaction-history">
-    <span>📋</span>
-    <h3>Transaction History</h3>
-    <p>View your activity.</p>
-   </div>
-
-   <div class="dashboard-card" id="account-settings">
-    <span>⚙️</span>
-    <h3>Settings</h3>
-    <p>Manage your account settings.</p>
-   </div>
-
   </div>
+
+  <!-- SEND -->
+  <div class="dashboard-view" id="view-send">
+   <div class="view-heading"><h2>Send Money</h2><p class="muted">Prepare a transfer request.</p></div>
+   <div class="card">
+    <label>Recipient full name</label><input id="send-recipient" placeholder="Recipient name">
+    <label>Recipient country</label><input id="send-country" placeholder="Country">
+    <div class="form-row">
+     <div><label>Amount</label><input id="send-amount" type="number" min="0" placeholder="Amount"></div>
+     <div><label>Currency</label><select id="send-currency"><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select></div>
+    </div>
+    <label>Payment / transfer note</label><textarea id="send-note" placeholder="Optional details"></textarea>
+    <button class="btn btn-green" onclick="prepareSend()">Prepare Transfer</button>
+    <div id="send-message"></div>
+    <div class="warning">This is not a real money transfer. No money will be sent. A local prototype record will be saved for your review.</div>
+   </div>
+  </div>
+
+  <!-- RECEIVE -->
+  <div class="dashboard-view" id="view-receive">
+   <div class="view-heading"><h2>Receive Money</h2><p class="muted">Prepare a request for someone who wants to send you money.</p></div>
+   <div class="card">
+    <label>Sender name</label><input id="receive-sender" placeholder="Sender name">
+    <div class="form-row">
+     <div><label>Amount expected</label><input id="receive-amount" type="number" min="0" placeholder="Amount"></div>
+     <div><label>Currency</label><select id="receive-currency"><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select></div>
+    </div>
+    <label>Message</label><textarea id="receive-note" placeholder="Optional message"></textarea>
+    <button class="btn btn-green" onclick="prepareReceive()">Create Receive Request</button>
+    <div id="receive-message"></div>
+    <div class="warning">This creates a local request record only. It does not collect or receive money.</div>
+   </div>
+  </div>
+
+  <!-- EXCHANGE -->
+  <div class="dashboard-view" id="view-exchange">
+   <div class="view-heading"><h2>Currency Exchange</h2><p class="muted">Calculate using reported community rates.</p></div>
+   <div class="card">
+    <label>Amount</label><input type="number" id="dash-amount" value="1" min="0">
+    <div class="form-row">
+     <div><label>From</label><select id="dash-from"><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select></div>
+     <div><label>To</label><select id="dash-to"><option>BIF</option><option>USD</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select></div>
+    </div>
+    <button class="btn btn-green" onclick="dashboardConvert()">Calculate</button>
+    <div class="result" id="dash-conversion-result">Choose currencies and calculate.</div>
+    <p class="muted">Community-reported rates are not official or guaranteed.</p>
+   </div>
+  </div>
+
+  <!-- P2P -->
+  <div class="dashboard-view" id="view-p2p">
+   <div class="view-heading"><h2>P2P Marketplace</h2><p class="muted">Explore community-reported exchange offers.</p></div>
+   <div class="card">
+    <label>Search currency pair</label>
+    <div class="form-row">
+     <select id="p2p-from"><option value="">All currencies</option><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
+     <select id="p2p-to"><option value="">All currencies</option><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
+    </div>
+    <button class="btn btn-green" onclick="showP2P()">Search Offers</button>
+    <div id="p2p-results" class="data-list"></div>
+    <div class="warning">These are local browser reports, not verified live offers. The marketplace is not yet shared between users.</div>
+   </div>
+  </div>
+
+  <!-- PAYMENT METHODS -->
+  <div class="dashboard-view" id="view-payments">
+   <div class="view-heading"><h2>Payment Methods</h2><p class="muted">Save payment method labels for your own reference.</p></div>
+   <div class="card">
+    <label>Payment method</label>
+    <select id="payment-type"><option>Bank Account</option><option>Mobile Money</option><option>Cash Pickup</option><option>Other</option></select>
+    <label>Provider / Bank name</label><input id="payment-provider" placeholder="Example: Bank or mobile provider">
+    <label>Account / phone reference</label><input id="payment-reference" placeholder="Enter account or phone reference">
+    <button class="btn btn-green" onclick="addPaymentMethod()">Add Payment Method</button>
+    <div id="payment-message"></div>
+    <h3 style="margin-top:25px;color:#102a50">My saved methods</h3>
+    <div id="payment-list" class="data-list"></div>
+    <div class="warning">Saved only in this browser. Do not enter passwords, PINs, card security codes or other secret credentials here.</div>
+   </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="dashboard-view" id="view-history">
+   <div class="view-heading"><h2>Transaction History</h2><p class="muted">Your locally saved prototype requests.</p></div>
+   <div class="card">
+    <div id="history-list" class="data-list"></div>
+    <div class="warning">These are requests created in the prototype, not completed or verified money transfers.</div>
+   </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="dashboard-view" id="view-settings">
+   <div class="view-heading"><h2>Account Settings</h2><p class="muted">Manage your sign-in password.</p></div>
+   <div class="card">
+    <h3 style="color:#102a50">Change Password</h3>
+    <label>New password</label><input type="password" id="new-password" placeholder="Enter new password">
+    <label>Confirm new password</label><input type="password" id="confirm-new-password" placeholder="Confirm new password">
+    <button class="btn btn-green" onclick="changePassword()">Update Password</button>
+    <p id="settings-message" class="muted"></p>
+    <div class="warning">If you are changing your password, use a strong password that you do not use on other websites.</div>
+   </div>
+  </div>
+
  </div>
 </section>
 
-<!-- CURRENCY CALCULATOR -->
-
+<!-- PUBLIC CURRENCY CALCULATOR -->
 <section class="card" id="converter">
  <h2>Currency Converter</h2>
-
- <label>Amount</label>
- <input type="number" id="amount" value="1" min="0">
-
- <label>From</label>
- <select id="from">
-  <option>USD</option>
-  <option>BIF</option>
-  <option>EUR</option>
-  <option>KES</option>
-  <option>UGX</option>
-  <option>TZS</option>
-  <option>RWF</option>
- </select>
-
- <label>To</label>
- <select id="to">
-  <option>BIF</option>
-  <option>USD</option>
-  <option>EUR</option>
-  <option>KES</option>
-  <option>UGX</option>
-  <option>TZS</option>
-  <option>RWF</option>
- </select>
-
+ <label>Amount</label><input type="number" id="amount" value="1" min="0">
+ <label>From</label><select id="from"><option>USD</option><option>BIF</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
+ <label>To</label><select id="to"><option>BIF</option><option>USD</option><option>EUR</option><option>KES</option><option>UGX</option><option>TZS</option><option>RWF</option></select>
  <button class="btn btn-green" onclick="convert()">Calculate</button>
-
- <div class="result" id="conversionResult">
-  Select currencies and calculate.
- </div>
-
- <p class="muted">
-  Uses available community-reported rates.
-  These rates are not official exchange rates.
- </p>
+ <div class="result" id="conversionResult">Select currencies and calculate.</div>
+ <p class="muted">Uses available community-reported rates. These rates are not official exchange rates.</p>
 </section>
-
 </main>
 
 <footer>
@@ -929,83 +418,50 @@ footer small{color:#c7d8e9}
 </footer>
 
 <script>
-const SUPABASE_URL = "https://gfakanxngbqmebvyzcfz.supabase.co";
+const SUPABASE_URL="https://gfakanxngbqmebvyzcfz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
-
-const supabaseClient = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_PUBLISHABLE_KEY
-);
-
-// PHONE SELECTOR
-
-const phoneInput = document.querySelector("#signup-phone");
-
-const iti = window.intlTelInput(phoneInput,{
+const phoneInput=document.querySelector("#signup-phone");
+const iti=window.intlTelInput(phoneInput,{
  initialCountry:"bi",
  separateDialCode:true,
  nationalMode:false,
- loadUtils:()=>import(
-  "https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js"
- )
+ loadUtils:()=>import("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js")
 });
 
-// MARKET RATES
-
 let reports=[];
+try{reports=JSON.parse(localStorage.getItem("bridgeRates"))||[]}catch(e){reports=[]}
+function saveReports(){localStorage.setItem("bridgeRates",JSON.stringify(reports))}
 
-try{
- reports=JSON.parse(localStorage.getItem("bridgeRates"))||[];
-}catch(e){
- reports=[];
+function getUserKey(){
+ return currentUser?currentUser.id:"guest";
 }
-
-function saveReports(){
- localStorage.setItem("bridgeRates",JSON.stringify(reports));
+let currentUser=null;
+function userStorageKey(type){return "bridge_"+type+"_"+getUserKey()}
+function loadUserData(type){
+ try{return JSON.parse(localStorage.getItem(userStorageKey(type)))||[]}catch(e){return []}
 }
+function saveUserData(type,data){localStorage.setItem(userStorageKey(type),JSON.stringify(data))}
 
 function showRates(){
  const area=document.getElementById("marketRates");
-
- if(reports.length===0){
-  area.textContent="No community rates have been submitted yet.";
-  return;
- }
-
+ if(reports.length===0){area.textContent="No community rates have been submitted yet.";return}
  const groups={};
-
  reports.forEach(item=>{
   const key=item.from+"-"+item.to;
-
   if(!groups[key])groups[key]=[];
-
   groups[key].push(item);
  });
-
  area.innerHTML="";
-
  Object.keys(groups).forEach(key=>{
-  const items=groups[key];
-  const values=items.map(x=>x.rate);
-
+  const items=groups[key],values=items.map(x=>Number(x.rate));
   const average=values.reduce((a,b)=>a+b,0)/values.length;
-  const minimum=Math.min(...values);
-  const maximum=Math.max(...values);
-
+  const minimum=Math.min(...values),maximum=Math.max(...values);
   const completed=items.filter(x=>x.type==="completed").length;
-  const quotes=items.length-completed;
-
   const div=document.createElement("div");
   div.className="rate-item";
-
-  div.innerHTML=
-   "<strong>"+key.replace("-"," → ")+"</strong><br>"+
-   "Average: "+average.toLocaleString(undefined,{maximumFractionDigits:4})+"<br>"+
-   "Range: "+minimum.toLocaleString()+" - "+maximum.toLocaleString()+"<br>"+
-   "<span class='muted'>"+items.length+" reports · "+
-   completed+" completed · "+quotes+" quotes</span>";
-
+  div.textContent=key.replace("-"," → ")+" | Average: "+average.toLocaleString()+" | Range: "+minimum.toLocaleString()+" - "+maximum.toLocaleString()+" | "+items.length+" reports ("+completed+" completed)";
   area.appendChild(div);
  });
 }
@@ -1016,201 +472,300 @@ function submitRate(){
  const rate=Number(document.getElementById("rate").value);
  const type=document.getElementById("rateType").value;
  const result=document.getElementById("submitResult");
-
- if(from===to){
-  alert("Choose two different currencies.");
-  return;
- }
-
- if(!Number.isFinite(rate)||rate<=0){
-  alert("Enter a valid rate.");
-  return;
- }
-
- reports.push({
-  from,
-  to,
-  rate,
-  type,
-  date:new Date().toISOString()
- });
-
- saveReports();
- showRates();
-
- result.style.display="block";
- result.textContent="Your rate has been saved in this browser.";
-
+ if(from===to){alert("Choose two different currencies.");return}
+ if(!Number.isFinite(rate)||rate<=0){alert("Enter a valid rate.");return}
+ reports.push({from,to,rate,type,date:new Date().toISOString()});
+ saveReports();showRates();
+ result.style.display="block";result.textContent="Your rate has been saved in this browser.";
  document.getElementById("rate").value="";
 }
 
-// CURRENCY CONVERTER
+function calculateRate(amount,from,to){
+ if(from===to)return {value:amount,rate:1};
+ const matching=reports.filter(x=>x.from===from&&x.to===to);
+ if(matching.length){
+  const average=matching.reduce((s,x)=>s+Number(x.rate),0)/matching.length;
+  return {value:amount*average,rate:average};
+ }
+ const reverse=reports.filter(x=>x.from===to&&x.to===from);
+ if(reverse.length){
+  const average=reverse.reduce((s,x)=>s+Number(x.rate),0)/reverse.length;
+  return {value:amount/average,rate:1/average};
+ }
+ return null;
+}
 
 function convert(){
  const amount=Number(document.getElementById("amount").value);
- const from=document.getElementById("from").value;
- const to=document.getElementById("to").value;
+ const from=document.getElementById("from").value,to=document.getElementById("to").value;
  const output=document.getElementById("conversionResult");
+ if(!Number.isFinite(amount)||amount<0){output.textContent="Enter a valid amount.";return}
+ const result=calculateRate(amount,from,to);
+ output.textContent=result?amount.toLocaleString()+" "+from+" ≈ "+result.value.toLocaleString(undefined,{maximumFractionDigits:4})+" "+to+" (community-reported average).":"No reported rate is available for this currency pair yet.";
+}
 
- if(!Number.isFinite(amount)||amount<0){
-  output.textContent="Enter a valid amount.";
-  return;
- }
+function dashboardConvert(){
+ const amount=Number(document.getElementById("dash-amount").value);
+ const from=document.getElementById("dash-from").value,to=document.getElementById("dash-to").value;
+ const output=document.getElementById("dash-conversion-result");
+ if(!Number.isFinite(amount)||amount<0){output.textContent="Enter a valid amount.";return}
+ const result=calculateRate(amount,from,to);
+ output.textContent=result?amount.toLocaleString()+" "+from+" ≈ "+result.value.toLocaleString(undefined,{maximumFractionDigits:4})+" "+to:"No community rate is available for this pair yet.";
+}
 
- if(from===to){
-  output.textContent=amount.toLocaleString()+" "+to;
-  return;
- }
+// DASHBOARD NAVIGATION
+const viewTitles={
+ overview:["Welcome to BRIDGE!","Your account overview"],
+ profile:["My Profile","Manage your personal information"],
+ send:["Send Money","Prepare a transfer request"],
+ receive:["Receive Money","Prepare a receive request"],
+ exchange:["Exchange","Calculate currency values"],
+ p2p:["P2P Marketplace","Explore community exchange reports"],
+ payments:["Payment Methods","Manage your saved methods"],
+ history:["Transaction History","Review your local activity"],
+ settings:["Settings","Manage your account"]
+};
+function openView(name){
+ document.querySelectorAll(".dashboard-view").forEach(v=>v.classList.remove("active"));
+ const view=document.getElementById("view-"+name);
+ if(!view)return;
+ view.classList.add("active");
+ document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>{
+  a.classList.toggle("active",a.dataset.view===name);
+ });
+ document.getElementById("dashboard-title").textContent=viewTitles[name][0];
+ document.getElementById("dashboard-subtitle").textContent=viewTitles[name][1];
+ if(name==="profile")loadProfile();
+ if(name==="p2p")showP2P();
+ if(name==="payments")showPaymentMethods();
+ if(name==="history")showHistory();
+}
+document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>{
+ a.addEventListener("click",e=>{
+  e.preventDefault();
+  openView(a.dataset.view);
+ });
+});
 
- const matching=reports.filter(
-  x=>x.from===from&&x.to===to
- );
+// PROFILE
+async function loadProfile(){
+ if(!currentUser)return;
+ document.getElementById("profile-email").value=currentUser.email||"";
+ const {data,error}=await supabaseClient.from("profiles").select("display_name,phone_number").eq("id",currentUser.id).maybeSingle();
+ if(error){console.error("Profile load:",error.message);return}
+ document.getElementById("profile-name").value=data?.display_name||currentUser.user_metadata?.full_name||"";
+ document.getElementById("profile-phone").value=data?.phone_number||currentUser.user_metadata?.phone_number||"";
+}
+async function saveProfile(){
+ if(!currentUser)return;
+ const name=document.getElementById("profile-name").value.trim();
+ const phone=document.getElementById("profile-phone").value.trim();
+ const message=document.getElementById("profile-message");
+ if(!name){message.textContent="Please enter your full name.";return}
+ const {error}=await supabaseClient.from("profiles").upsert({
+  id:currentUser.id,display_name:name,phone_number:phone
+ },{onConflict:"id"});
+ if(error){message.textContent="Could not save profile: "+error.message;return}
+ const {error:metaError}=await supabaseClient.auth.updateUser({data:{full_name:name,phone_number:phone}});
+ if(metaError)console.error(metaError);
+ document.getElementById("welcome-name").textContent="Welcome, "+name+".";
+ message.textContent="Your profile has been updated.";
+}
 
- if(matching.length===0){
-  output.textContent="No reported rate is available for this currency pair yet.";
-  return;
- }
+// LOCAL TRANSACTION REQUESTS
+function addHistory(item){
+ const history=loadUserData("history");
+ history.unshift({...item,id:Date.now(),date:new Date().toISOString()});
+ saveUserData("history",history);
+}
+function prepareSend(){
+ const recipient=document.getElementById("send-recipient").value.trim();
+ const country=document.getElementById("send-country").value.trim();
+ const amount=Number(document.getElementById("send-amount").value);
+ const currency=document.getElementById("send-currency").value;
+ const note=document.getElementById("send-note").value.trim();
+ const output=document.getElementById("send-message");
+ if(!recipient||!country||!Number.isFinite(amount)||amount<=0){output.textContent="Please enter recipient, country and a valid amount.";return}
+ addHistory({type:"Send Money request",recipient,country,amount,currency,note,status:"Draft — not sent"});
+ output.innerHTML='<div class="result">Transfer request prepared and saved in your browser. No money has been sent.</div>';
+ document.getElementById("send-recipient").value="";
+ document.getElementById("send-country").value="";
+ document.getElementById("send-amount").value="";
+ document.getElementById("send-note").value="";
+}
+function prepareReceive(){
+ const sender=document.getElementById("receive-sender").value.trim();
+ const amount=Number(document.getElementById("receive-amount").value);
+ const currency=document.getElementById("receive-currency").value;
+ const note=document.getElementById("receive-note").value.trim();
+ const output=document.getElementById("receive-message");
+ if(!sender||!Number.isFinite(amount)||amount<=0){output.textContent="Please enter sender name and a valid amount.";return}
+ addHistory({type:"Receive Money request",sender,amount,currency,note,status:"Request draft — no money received"});
+ output.innerHTML='<div class="result">Receive request saved in your browser. No money has been received.</div>';
+ document.getElementById("receive-sender").value="";
+ document.getElementById("receive-amount").value="";
+ document.getElementById("receive-note").value="";
+}
 
- const average=matching.reduce((sum,x)=>sum+x.rate,0)/matching.length;
- const converted=amount*average;
+// P2P MARKETPLACE
+function showP2P(){
+ const area=document.getElementById("p2p-results");
+ const from=document.getElementById("p2p-from").value;
+ const to=document.getElementById("p2p-to").value;
+ const filtered=reports.filter(x=>(!from||x.from===from)&&(!to||x.to===to));
+ area.innerHTML="";
+ if(!filtered.length){area.innerHTML='<div class="empty-state">No matching community reports found.</div>';return}
+ filtered.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="data-item";
+  const date=new Date(item.date).toLocaleDateString();
+  div.textContent=item.from+" → "+item.to+" | Rate: "+Number(item.rate).toLocaleString()+" | "+(item.type==="completed"?"Completed exchange reported":"Seller/customer quote")+" | "+date;
+  area.appendChild(div);
+ });
+}
 
- output.textContent=
-  amount.toLocaleString()+" "+from+" ≈ "+
-  converted.toLocaleString(undefined,{maximumFractionDigits:4})+
-  " "+to+" (community-reported average).";
+// PAYMENT METHODS
+function showPaymentMethods(){
+ const area=document.getElementById("payment-list");
+ const methods=loadUserData("payments");
+ area.innerHTML="";
+ if(!methods.length){area.innerHTML='<div class="empty-state">No payment methods saved yet.</div>';return}
+ methods.forEach(method=>{
+  const div=document.createElement("div");
+  div.className="data-item";
+  const title=document.createElement("strong");
+  title.textContent=method.type+" — "+method.provider;
+  const detail=document.createElement("p");
+  detail.textContent=method.reference;
+  const remove=document.createElement("button");
+  remove.className="small-danger";
+  remove.textContent="Remove";
+  remove.onclick=()=>removePaymentMethod(method.id);
+  div.append(title,detail,remove);
+  area.appendChild(div);
+ });
+}
+function addPaymentMethod(){
+ const type=document.getElementById("payment-type").value;
+ const provider=document.getElementById("payment-provider").value.trim();
+ const reference=document.getElementById("payment-reference").value.trim();
+ const message=document.getElementById("payment-message");
+ if(!provider||!reference){message.textContent="Please complete the provider and account reference.";return}
+ const methods=loadUserData("payments");
+ methods.push({id:Date.now(),type,provider,reference});
+ saveUserData("payments",methods);
+ document.getElementById("payment-provider").value="";
+ document.getElementById("payment-reference").value="";
+ message.textContent="Payment method saved in this browser.";
+ showPaymentMethods();
+}
+function removePaymentMethod(id){
+ const methods=loadUserData("payments").filter(x=>x.id!==id);
+ saveUserData("payments",methods);
+ showPaymentMethods();
+}
+
+// TRANSACTION HISTORY
+function showHistory(){
+ const area=document.getElementById("history-list");
+ const history=loadUserData("history");
+ area.innerHTML="";
+ if(!history.length){area.innerHTML='<div class="empty-state">No activity recorded yet.</div>';return}
+ history.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="data-item";
+  const date=new Date(item.date).toLocaleString();
+  const heading=document.createElement("strong");
+  heading.textContent=item.type;
+  const details=document.createElement("p");
+  details.textContent=(item.amount||"")+" "+(item.currency||"")+" | "+(item.recipient||item.sender||"")+" | "+item.status;
+  const when=document.createElement("small");
+  when.className="muted";when.textContent=date;
+  div.append(heading,details,when);
+  area.appendChild(div);
+ });
+}
+
+// PASSWORD SETTINGS
+async function changePassword(){
+ const password=document.getElementById("new-password").value;
+ const confirm=document.getElementById("confirm-new-password").value;
+ const message=document.getElementById("settings-message");
+ if(password.length<8){message.textContent="Password must contain at least 8 characters.";return}
+ if(password!==confirm){message.textContent="Passwords do not match.";return}
+ const {error}=await supabaseClient.auth.updateUser({password});
+ if(error){message.textContent="Password update failed: "+error.message;return}
+ message.textContent="Password updated successfully.";
+ document.getElementById("new-password").value="";
+ document.getElementById("confirm-new-password").value="";
 }
 
 // SIGN UP
-
 async function signUp(){
  const fullName=document.getElementById("signup-name").value.trim();
  const email=document.getElementById("signup-email").value.trim();
  const password=document.getElementById("signup-password").value;
  const confirmPassword=document.getElementById("signup-password-confirm").value;
  const message=document.getElementById("auth-message");
-
- if(!fullName||!email||!password||!confirmPassword||!phoneInput.value.trim()){
-  message.textContent="Please fill in all fields.";
-  return;
- }
-
- if(password!==confirmPassword){
-  message.textContent="Passwords do not match.";
-  return;
- }
-
+ if(!fullName||!email||!password||!confirmPassword||!phoneInput.value.trim()){message.textContent="Please fill in all fields.";return}
+ if(password!==confirmPassword){message.textContent="Passwords do not match.";return}
  try{
   await iti.promise;
-
-  if(!iti.isValidNumber()){
-   message.textContent="Please enter a valid phone number.";
-   return;
-  }
-
+  if(!iti.isValidNumber()){message.textContent="Please enter a valid phone number.";return}
   const fullPhone=iti.getNumber();
-
   const {error}=await supabaseClient.auth.signUp({
-   email,
-   password,
-   options:{
-    data:{
-     full_name:fullName,
-     phone_number:fullPhone
-    }
-   }
+   email,password,
+   options:{data:{full_name:fullName,phone_number:fullPhone}}
   });
-
-  message.textContent=error
-   ?error.message
-   :"Account created! Check your email to confirm registration.";
-
- }catch(error){
-  message.textContent="Registration failed. Please try again.";
-  console.error(error);
- }
+  message.textContent=error?error.message:"Account created! Check your email to confirm registration.";
+ }catch(error){message.textContent="Registration failed. Please try again.";console.error(error)}
 }
 
 // LOGIN
-
 async function logIn(){
  const email=document.getElementById("login-email").value.trim();
  const password=document.getElementById("login-password").value;
  const message=document.getElementById("auth-message");
-
- if(!email||!password){
-  message.textContent="Enter your email and password.";
-  return;
- }
-
- const {error}=await supabaseClient.auth.signInWithPassword({
-  email,
-  password
- });
-
- if(error){
-  message.textContent=error.message;
-  return;
- }
-
+ if(!email||!password){message.textContent="Enter your email and password.";return}
+ const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){message.textContent=error.message;return}
  message.textContent="Login successful!";
  await checkUser();
 }
 
 // FORGOT PASSWORD
-
 async function forgotPassword(){
  const message=document.getElementById("auth-message");
-
- const loginEmail=document.getElementById("login-email").value.trim();
- const signupEmail=document.getElementById("signup-email").value.trim();
-
- const email=loginEmail||signupEmail;
-
- if(!email){
-  message.textContent="Please enter your email first.";
-  return;
- }
-
- const {error}=await supabaseClient.auth.resetPasswordForEmail(
-  email,
-  {redirectTo:window.location.origin}
- );
-
- message.textContent=error
-  ?error.message
-  :"Password reset link sent. Please check your email.";
+ const email=document.getElementById("login-email").value.trim()||document.getElementById("signup-email").value.trim();
+ if(!email){message.textContent="Please enter your email first.";return}
+ const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+ message.textContent=error?error.message:"Password reset link sent. Please check your email.";
 }
 
 // LOGOUT
-
 async function logOut(){
  const {error}=await supabaseClient.auth.signOut();
-
- if(error){
-  document.getElementById("auth-message").textContent=error.message;
-  return;
- }
-
+ if(error){document.getElementById("auth-message").textContent=error.message;return}
  await checkUser();
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 
 // CHECK USER
-
 async function checkUser(){
  const {data,error}=await supabaseClient.auth.getSession();
-
- if(error){
-  console.error(error);
-  return;
- }
-
+ if(error){console.error(error);return}
  if(data.session){
-  document.getElementById("user-email").textContent=data.session.user.email;
+  currentUser=data.session.user;
+  document.getElementById("user-email").textContent=currentUser.email||"";
+  const name=currentUser.user_metadata?.full_name||"Welcome to your personal account.";
+  document.getElementById("welcome-name").textContent="Welcome, "+name+".";
   document.getElementById("user-account").style.display="flex";
   document.getElementById("auth-section").style.display="none";
   document.getElementById("header-actions").style.display="none";
   document.getElementById("hero-actions").style.display="none";
+  openView("overview");
  }else{
+  currentUser=null;
   document.getElementById("user-account").style.display="none";
   document.getElementById("auth-section").style.display="block";
   document.getElementById("header-actions").style.display="flex";
@@ -1218,12 +773,13 @@ async function checkUser(){
  }
 }
 
-// INITIALIZE
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?.user||null;
+ setTimeout(()=>checkUser(),0);
+});
 
 showRates();
 checkUser();
-
 </script>
-
 </body>
 </html>
