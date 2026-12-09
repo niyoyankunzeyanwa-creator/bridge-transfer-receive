@@ -289,6 +289,9 @@ button{cursor:pointer}
 
 .user-dashboard{
  display:flex;
+ flex-direction:row;
+ align-items:stretch;
+ width:100%;
  min-height:650px;
  background:#f4f7fb;
  border-radius:16px;
@@ -299,6 +302,7 @@ button{cursor:pointer}
 
 .dashboard-sidebar{
  width:250px;
+ min-width:250px;
  flex-shrink:0;
  background:#102a50;
  padding:28px 18px;
@@ -320,6 +324,8 @@ button{cursor:pointer}
 }
 
 .dashboard-sidebar a{
+ display:block;
+ width:100%;
  color:#e6edf7;
  text-decoration:none;
  padding:12px;
@@ -346,6 +352,7 @@ button{cursor:pointer}
  justify-content:space-between;
  align-items:center;
  margin-bottom:30px;
+ gap:15px;
 }
 
 .dashboard-top h1{
@@ -361,6 +368,7 @@ button{cursor:pointer}
 .profile-avatar{
  width:55px;
  height:55px;
+ min-width:55px;
  background:#dce8f5;
  border-radius:50%;
  display:grid;
@@ -391,6 +399,7 @@ button{cursor:pointer}
  border-radius:13px;
  border:1px solid #e5ebf2;
  transition:.2s;
+ min-width:0;
 }
 
 .dashboard-card:hover{
@@ -400,7 +409,7 @@ button{cursor:pointer}
 
 .dashboard-card span{font-size:28px}
 .dashboard-card h3{color:#102a50;margin:12px 0 7px}
-.dashboard-card p{color:#718096;font-size:14px}
+.dashboard-card p{color:#718096;font-size:14px;line-height:1.5}
 
 footer{
  background:var(--navy);
@@ -413,28 +422,145 @@ footer{
 
 footer small{color:#c7d8e9}
 
+/* TABLET */
+
 @media(max-width:850px){
  .hero{grid-template-columns:1fr}
  .quick-grid{grid-template-columns:repeat(2,1fr)}
  nav{gap:12px}
 }
 
+/* PHONE: SIDEBAR LEFT, CONTENT RIGHT */
+
 @media(max-width:700px){
- .user-dashboard{flex-direction:column}
- .dashboard-sidebar{width:100%}
- .dashboard-main{padding:18px}
- .dashboard-top h1{font-size:22px}
- .dashboard-grid{grid-template-columns:1fr}
+
+ .user-dashboard{
+  display:flex;
+  flex-direction:row;
+  align-items:stretch;
+  width:100%;
+  min-height:650px;
+  overflow-x:auto;
+  overflow-y:hidden;
+ }
+
+ .dashboard-sidebar{
+  width:165px;
+  min-width:165px;
+  flex:0 0 165px;
+  padding:22px 10px;
+  gap:9px;
+ }
+
+ .dashboard-sidebar h2{
+  font-size:20px;
+  margin-bottom:14px;
+ }
+
+ .sidebar-label{
+  font-size:10px;
+ }
+
+ .dashboard-sidebar a{
+  display:block;
+  width:100%;
+  padding:11px 8px;
+  font-size:12px;
+  line-height:1.4;
+  border-bottom:1px solid rgba(255,255,255,.08);
+ }
+
+ .dashboard-sidebar .btn{
+  width:100%;
+  padding:10px 5px;
+  font-size:12px;
+ }
+
+ .dashboard-main{
+  flex:1;
+  min-width:230px;
+  padding:20px 13px;
+ }
+
+ .dashboard-top{
+  align-items:flex-start;
+  margin-bottom:20px;
+ }
+
+ .dashboard-top h1{
+  font-size:19px;
+ }
+
+ .dashboard-top p{
+  font-size:12px;
+ }
+
+ .profile-avatar{
+  width:40px;
+  height:40px;
+  min-width:40px;
+  font-size:20px;
+ }
+
+ .account-welcome{
+  padding:17px;
+  margin-bottom:18px;
+ }
+
+ .account-welcome h2{
+  font-size:17px;
+ }
+
+ .account-welcome p{
+  font-size:12px;
+  overflow-wrap:anywhere;
+ }
+
+ .dashboard-grid{
+  grid-template-columns:1fr;
+  gap:12px;
+ }
+
+ .dashboard-card{
+  padding:17px;
+ }
+
+ .dashboard-card h3{
+  font-size:15px;
+ }
+
+ .dashboard-card p{
+  font-size:12px;
+ }
 }
 
+/* SMALL PHONE */
+
 @media(max-width:600px){
+
  header{padding:15px 4%}
- nav{width:100%;justify-content:center;gap:13px}
+
+ nav{
+  width:100%;
+  justify-content:center;
+  gap:13px;
+ }
+
  nav a{font-size:12px}
- .header-actions{width:100%;justify-content:center}
- .container{width:94%;margin:18px auto}
+
+ .header-actions{
+  width:100%;
+  justify-content:center;
+ }
+
+ .container{
+  width:94%;
+  margin:18px auto;
+ }
+
  .hero{padding:35px 23px}
  .hero h1{font-size:29px}
+
  .quick-grid{gap:10px}
  .quick-card{padding:18px 9px}
  .card{padding:19px}
@@ -751,7 +877,7 @@ footer small{color:#c7d8e9}
  </div>
 </section>
 
-<!-- CURRENCY CALCULATOR - AT THE BOTTOM -->
+<!-- CURRENCY CALCULATOR -->
 
 <section class="card" id="converter">
  <h2>Currency Converter</h2>
