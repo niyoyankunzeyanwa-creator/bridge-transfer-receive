@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@tatumio/wallet-sdk": "^0.8.0"
+  }
+}

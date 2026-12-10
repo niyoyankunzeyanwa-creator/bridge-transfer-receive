@@ -256,9 +256,16 @@ nav a{font-size:12px}
    <div><h1 id="dashboard-title">Welcome to BRIDGE!</h1><p id="dashboard-subtitle">Your account overview</p></div>
    <div class="profile-avatar">👤</div>
   </div>
-
-  <div class="dashboard-view active" id="view-overview">
-   <div class="account-welcome"><h2>My BRIDGE Account</h2><p id="user-email"></p><p id="welcome-name">Welcome to your personal account.</p></div>
+ <div class="dashboard-view active" id="view-overview">
+  <div class="account-welcome">
+    <h2>My BRIDGE Account</h2>
+    <p id="user-email"></p>
+    <p id="welcome-name">Welcome to your personal account.</p>
+    <p id="backend-auth-status" class="muted">
+      BRIDGE security verification pending.
+    </p>
+  </div>
+</div>
    <div class="dashboard-grid">
     <div class="dashboard-card" onclick="openView('profile')"><span>👤</span><h3>My Profile</h3><p>Manage your personal information.</p></div>
     <div class="dashboard-card" onclick="openView('send')"><span>💸</span><h3>Send Money</h3><p>Prepare a transfer request.</p></div>
@@ -459,501 +466,1239 @@ nav a{font-size:12px}
  <small>Informational prototype — money transfers and exchanges are not yet executed.</small>
 </footer>
 
-<script>
 /* SUPABASE */
-const SUPABASE_URL="https://gfakanxngbqmebvyzcfz.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const SUPABASE_URL = "https://gfakanxngbqmebvyzcfz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BXeHwYt3x1hV8cpW1-g9mw_DGwHt8DI";
 
-/* PHONE INPUT — SAFE INITIALIZATION */
-const phoneInput=document.querySelector("#signup-phone");
-let iti=null;
-try{
- if(window.intlTelInput&&phoneInput){
-  iti=window.intlTelInput(phoneInput,{
-   initialCountry:"bi",
-   separateDialCode:true,
-   nationalMode:false,
-   loadUtils:()=>import("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js")
-  });
- }
-}catch(error){console.error("Phone input initialization:",error)}
+const BRIDGE_WORKER_URL = "https://bridge-blockchain-api.bridge-business.workers.dev";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+/* PHONE INPUT */
+const phoneInput = document.querySelector("#signup-phone");
+let iti = null;
+
+try {
+  if (window.intlTelInput && phoneInput) {
+    iti = window.intlTelInput(phoneInput, {
+      initialCountry: "bi",
+      separateDialCode: true,
+      nationalMode: false,
+      loadUtils: () =>
+        import("https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.12/dist/js/utils.js")
+    });
+  }
+} catch (error) {
+  console.error("Phone input initialization:", error);
+}
 
 /* USER AND STORAGE */
-let currentUser=null;
-let reports=[];
-try{reports=JSON.parse(localStorage.getItem("bridgeRates"))||[]}catch(e){reports=[]}
-function saveReports(){localStorage.setItem("bridgeRates",JSON.stringify(reports))}
-function getUserKey(){return currentUser?currentUser.id:"guest"}
-function userStorageKey(type){return "bridge_"+type+"_"+getUserKey()}
-function loadUserData(type){
- try{return JSON.parse(localStorage.getItem(userStorageKey(type)))||[]}catch(e){return []}
+let currentUser = null;
+let bridgeSessionVerified = false;
+
+let reports = [];
+try {
+  reports = JSON.parse(localStorage.getItem("bridgeRates")) || [];
+} catch (error) {
+  reports = [];
 }
-function saveUserData(type,data){localStorage.setItem(userStorageKey(type),JSON.stringify(data))}
+
+function saveReports() {
+  localStorage.setItem("bridgeRates", JSON.stringify(reports));
+}
+
+function getUserKey() {
+  return currentUser ? currentUser.id : "guest";
+}
+
+function userStorageKey(type) {
+  return "bridge_" + type + "_" + getUserKey();
+}
+
+function loadUserData(type) {
+  try {
+    return JSON.parse(localStorage.getItem(userStorageKey(type))) || [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveUserData(type, data) {
+  localStorage.setItem(userStorageKey(type), JSON.stringify(data));
+}
+
+/* CLOUDFLARE WORKER AUTHENTICATION */
+async function verifyBridgeSession(session) {
+  const status = document.getElementById("backend-auth-status");
+
+  if (status) {
+    status.textContent = "Checking BRIDGE security...";
+  }
+
+  bridgeSessionVerified = false;
+
+  if (!session || !session.access_token || !session.user) {
+    if (status) {
+      status.textContent = "Please sign in to verify your BRIDGE session.";
+    }
+    return false;
+  }
+
+  try {
+    const response = await fetch(
+      BRIDGE_WORKER_URL + "/auth-check",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + session.access_token,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (
+      !response.ok ||
+      result.authenticated !== true ||
+      result.userId !== session.user.id
+    ) {
+      if (status) {
+        status.textContent =
+          "BRIDGE could not verify this session. Please sign in again.";
+      }
+      return false;
+    }
+
+    bridgeSessionVerified = true;
+
+    if (status) {
+      status.textContent = "BRIDGE security verification successful.";
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error("BRIDGE authentication check failed:", error);
+
+    if (status) {
+      status.textContent =
+        "Could not reach BRIDGE security server. Please try again.";
+    }
+
+    return false;
+  }
+}
 
 /* MARKET RATES */
-function showRates(){
- const area=document.getElementById("marketRates");
- if(!reports.length){area.textContent="No community rates have been submitted yet.";return}
- const groups={};
- reports.forEach(item=>{
-  const key=item.from+"-"+item.to;
-  if(!groups[key])groups[key]=[];
-  groups[key].push(item);
- });
- area.innerHTML="";
- Object.keys(groups).forEach(key=>{
-  const items=groups[key],values=items.map(x=>Number(x.rate));
-  const average=values.reduce((a,b)=>a+b,0)/values.length;
-  const minimum=Math.min(...values),maximum=Math.max(...values);
-  const completed=items.filter(x=>x.type==="completed").length;
-  const div=document.createElement("div");
-  div.className="rate-item";
-  div.textContent=key.replace("-"," → ")+" | Average: "+average.toLocaleString()+" | Range: "+minimum.toLocaleString()+" - "+maximum.toLocaleString()+" | "+items.length+" reports ("+completed+" completed)";
-  area.appendChild(div);
- });
+function showRates() {
+  const area = document.getElementById("marketRates");
+
+  if (!reports.length) {
+    area.textContent = "No community rates have been submitted yet.";
+    return;
+  }
+
+  const groups = {};
+
+  reports.forEach(item => {
+    const key = item.from + "-" + item.to;
+
+    if (!groups[key]) groups[key] = [];
+
+    groups[key].push(item);
+  });
+
+  area.innerHTML = "";
+
+  Object.keys(groups).forEach(key => {
+    const items = groups[key];
+    const values = items.map(x => Number(x.rate));
+
+    const average =
+      values.reduce((a, b) => a + b, 0) / values.length;
+
+    const minimum = Math.min(...values);
+    const maximum = Math.max(...values);
+
+    const completed =
+      items.filter(x => x.type === "completed").length;
+
+    const div = document.createElement("div");
+    div.className = "rate-item";
+
+    div.textContent =
+      key.replace("-", " → ") +
+      " | Average: " + average.toLocaleString() +
+      " | Range: " + minimum.toLocaleString() +
+      " - " + maximum.toLocaleString() +
+      " | " + items.length +
+      " reports (" + completed + " completed)";
+
+    area.appendChild(div);
+  });
 }
-function submitRate(){
- const from=document.getElementById("sellCurrency").value;
- const to=document.getElementById("buyCurrency").value;
- const rate=Number(document.getElementById("rate").value);
- const type=document.getElementById("rateType").value;
- const result=document.getElementById("submitResult");
- if(from===to){alert("Choose two different currencies.");return}
- if(!Number.isFinite(rate)||rate<=0){alert("Enter a valid rate.");return}
- reports.push({from,to,rate,type,date:new Date().toISOString()});
- saveReports();showRates();
- result.style.display="block";
- result.textContent="Your rate has been saved in this browser.";
- document.getElementById("rate").value="";
+
+function submitRate() {
+  const from = document.getElementById("sellCurrency").value;
+  const to = document.getElementById("buyCurrency").value;
+  const rate = Number(document.getElementById("rate").value);
+  const type = document.getElementById("rateType").value;
+  const result = document.getElementById("submitResult");
+
+  if (from === to) {
+    alert("Choose two different currencies.");
+    return;
+  }
+
+  if (!Number.isFinite(rate) || rate <= 0) {
+    alert("Enter a valid rate.");
+    return;
+  }
+
+  reports.push({
+    from,
+    to,
+    rate,
+    type,
+    date: new Date().toISOString()
+  });
+
+  saveReports();
+  showRates();
+
+  result.style.display = "block";
+  result.textContent = "Your rate has been saved in this browser.";
+
+  document.getElementById("rate").value = "";
 }
-function calculateRate(amount,from,to){
- if(from===to)return {value:amount,rate:1};
- const matching=reports.filter(x=>x.from===from&&x.to===to);
- if(matching.length){
-  const average=matching.reduce((s,x)=>s+Number(x.rate),0)/matching.length;
-  return {value:amount*average,rate:average};
- }
- const reverse=reports.filter(x=>x.from===to&&x.to===from);
- if(reverse.length){
-  const average=reverse.reduce((s,x)=>s+Number(x.rate),0)/reverse.length;
-  return {value:amount/average,rate:1/average};
- }
- return null;
+
+function calculateRate(amount, from, to) {
+  if (from === to) {
+    return { value: amount, rate: 1 };
+  }
+
+  const matching = reports.filter(
+    x => x.from === from && x.to === to
+  );
+
+  if (matching.length) {
+    const average =
+      matching.reduce((s, x) => s + Number(x.rate), 0) /
+      matching.length;
+
+    return {
+      value: amount * average,
+      rate: average
+    };
+  }
+
+  const reverse = reports.filter(
+    x => x.from === to && x.to === from
+  );
+
+  if (reverse.length) {
+    const average =
+      reverse.reduce((s, x) => s + Number(x.rate), 0) /
+      reverse.length;
+
+    return {
+      value: amount / average,
+      rate: 1 / average
+    };
+  }
+
+  return null;
 }
-function convert(){
- const amount=Number(document.getElementById("amount").value);
- const from=document.getElementById("from").value,to=document.getElementById("to").value;
- const output=document.getElementById("conversionResult");
- if(!Number.isFinite(amount)||amount<0){output.textContent="Enter a valid amount.";return}
- const result=calculateRate(amount,from,to);
- output.textContent=result?amount.toLocaleString()+" "+from+" ≈ "+result.value.toLocaleString(undefined,{maximumFractionDigits:4})+" "+to+" (community-reported average).":"No reported rate is available for this currency pair yet.";
+
+function convert() {
+  const amount = Number(document.getElementById("amount").value);
+  const from = document.getElementById("from").value;
+  const to = document.getElementById("to").value;
+  const output = document.getElementById("conversionResult");
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    output.textContent = "Enter a valid amount.";
+    return;
+  }
+
+  const result = calculateRate(amount, from, to);
+
+  output.textContent = result
+    ? amount.toLocaleString() + " " + from +
+      " ≈ " +
+      result.value.toLocaleString(undefined, {
+        maximumFractionDigits: 4
+      }) +
+      " " + to + " (community-reported average)."
+    : "No reported rate is available for this currency pair yet.";
 }
-function dashboardConvert(){
- const amount=Number(document.getElementById("dash-amount").value);
- const from=document.getElementById("dash-from").value,to=document.getElementById("dash-to").value;
- const output=document.getElementById("dash-conversion-result");
- if(!Number.isFinite(amount)||amount<0){output.textContent="Enter a valid amount.";return}
- const result=calculateRate(amount,from,to);
- output.textContent=result?amount.toLocaleString()+" "+from+" ≈ "+result.value.toLocaleString(undefined,{maximumFractionDigits:4})+" "+to:"No community rate is available for this pair yet.";
+
+function dashboardConvert() {
+  const amount = Number(document.getElementById("dash-amount").value);
+  const from = document.getElementById("dash-from").value;
+  const to = document.getElementById("dash-to").value;
+  const output = document.getElementById("dash-conversion-result");
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    output.textContent = "Enter a valid amount.";
+    return;
+  }
+
+  const result = calculateRate(amount, from, to);
+
+  output.textContent = result
+    ? amount.toLocaleString() + " " + from +
+      " ≈ " +
+      result.value.toLocaleString(undefined, {
+        maximumFractionDigits: 4
+      }) +
+      " " + to
+    : "No community rate is available for this pair yet.";
 }
 
 /* DASHBOARD NAVIGATION */
-const viewTitles={
- overview:["Welcome to BRIDGE!","Your account overview"],
- profile:["My Profile","Manage your personal information"],
- send:["Send Money","Prepare a transfer request"],
- receive:["Receive Money","Prepare a receive request"],
- exchange:["Exchange","Calculate currency values"],
- p2p:["P2P Marketplace","Explore community exchange reports"],
- usdt:["USDT Wallet","Manage USDT transaction requests"],
- payments:["Payment Methods","Manage your saved methods"],
- history:["Transaction History","Review your local activity"],
- settings:["Settings","Manage your account"]
+const viewTitles = {
+  overview: ["Welcome to BRIDGE!", "Your account overview"],
+  profile: ["My Profile", "Manage your personal information"],
+  send: ["Send Money", "Prepare a transfer request"],
+  receive: ["Receive Money", "Prepare a receive request"],
+  exchange: ["Exchange", "Calculate currency values"],
+  p2p: ["P2P Marketplace", "Explore community exchange reports"],
+  usdt: ["USDT Wallet", "Manage USDT transaction requests"],
+  payments: ["Payment Methods", "Manage your saved methods"],
+  history: ["Transaction History", "Review your local activity"],
+  settings: ["Settings", "Manage your account"]
 };
-function openView(name){
- const view=document.getElementById("view-"+name);
- if(!view||!viewTitles[name])return;
- document.querySelectorAll(".dashboard-view").forEach(v=>v.classList.remove("active"));
- view.classList.add("active");
- document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>a.classList.toggle("active",a.dataset.view===name));
- const accountToggle=document.getElementById("account-menu-toggle");
- const accountSubmenu=document.getElementById("account-submenu");
- if(name==="profile"||name==="settings"){
-  accountToggle.classList.add("open");accountSubmenu.classList.add("open");
- }
- document.getElementById("dashboard-title").textContent=viewTitles[name][0];
- document.getElementById("dashboard-subtitle").textContent=viewTitles[name][1];
- if(name==="profile")loadProfile();
- if(name==="p2p")showP2P();
- if(name==="payments")showPaymentMethods();
- if(name==="history")showHistory();
- if(name==="usdt"){
-  showUsdtHistory();
-  showReceiveNetworkInfo();
-  showOwnBridgeEmail();
- }
+
+function openView(name) {
+  const view = document.getElementById("view-" + name);
+
+  if (!view || !viewTitles[name]) return;
+
+  document.querySelectorAll(".dashboard-view").forEach(v => {
+    v.classList.remove("active");
+  });
+
+  view.classList.add("active");
+
+  document.querySelectorAll(
+    ".dashboard-sidebar a[data-view]"
+  ).forEach(a => {
+    a.classList.toggle("active", a.dataset.view === name);
+  });
+
+  const accountToggle =
+    document.getElementById("account-menu-toggle");
+
+  const accountSubmenu =
+    document.getElementById("account-submenu");
+
+  if (name === "profile" || name === "settings") {
+    accountToggle.classList.add("open");
+    accountSubmenu.classList.add("open");
+  }
+
+  document.getElementById("dashboard-title").textContent =
+    viewTitles[name][0];
+
+  document.getElementById("dashboard-subtitle").textContent =
+    viewTitles[name][1];
+
+  if (name === "profile") loadProfile();
+  if (name === "p2p") showP2P();
+  if (name === "payments") showPaymentMethods();
+  if (name === "history") showHistory();
+
+  if (name === "usdt") {
+    showUsdtHistory();
+    showReceiveNetworkInfo();
+    showOwnBridgeEmail();
+  }
 }
-document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a=>{
- a.addEventListener("click",function(e){e.preventDefault();openView(this.dataset.view)});
-});
-const accountToggle=document.getElementById("account-menu-toggle");
-const accountSubmenu=document.getElementById("account-submenu");
-accountToggle.addEventListener("click",function(e){
- e.preventDefault();accountToggle.classList.toggle("open");accountSubmenu.classList.toggle("open");
+
+document.querySelectorAll(
+  ".dashboard-sidebar a[data-view]"
+).forEach(a => {
+  a.addEventListener("click", function(e) {
+    e.preventDefault();
+    openView(this.dataset.view);
+  });
 });
 
-/* PROFILE */
-async function loadProfile(){
- if(!currentUser)return;
- document.getElementById("profile-email").value=currentUser.email||"";
- const {data,error}=await supabaseClient.from("profiles").select("display_name,phone_number").eq("id",currentUser.id).maybeSingle();
- if(error){console.error("Profile load:",error.message);return}
- document.getElementById("profile-name").value=data?.display_name||currentUser.user_metadata?.full_name||"";
- document.getElementById("profile-phone").value=data?.phone_number||currentUser.user_metadata?.phone_number||"";
+const accountToggle =
+  document.getElementById("account-menu-toggle");
+
+const accountSubmenu =
+  document.getElementById("account-submenu");
+
+accountToggle.addEventListener("click", function(e) {
+  e.preventDefault();
+  accountToggle.classList.toggle("open");
+  accountSubmenu.classList.toggle("open");
+});
+
+/* PROFILE — SUPABASE AUTH USER METADATA */
+async function loadProfile() {
+  if (!currentUser) return;
+
+  document.getElementById("profile-email").value =
+    currentUser.email || "";
+
+  document.getElementById("profile-name").value =
+    currentUser.user_metadata?.full_name || "";
+
+  document.getElementById("profile-phone").value =
+    currentUser.user_metadata?.phone_number || "";
 }
-async function saveProfile(){
- if(!currentUser)return;
- const name=document.getElementById("profile-name").value.trim();
- const phone=document.getElementById("profile-phone").value.trim();
- const message=document.getElementById("profile-message");
- if(!name){message.textContent="Please enter your full name.";return}
- const {error}=await supabaseClient.from("profiles").upsert({id:currentUser.id,display_name:name,phone_number:phone},{onConflict:"id"});
- if(error){message.textContent="Could not save profile: "+error.message;return}
- const {error:metaError}=await supabaseClient.auth.updateUser({data:{full_name:name,phone_number:phone}});
- if(metaError)console.error(metaError);
- document.getElementById("welcome-name").textContent="Welcome, "+name+".";
- message.textContent="Your profile has been updated.";
+
+async function saveProfile() {
+  if (!currentUser) return;
+
+  const name =
+    document.getElementById("profile-name").value.trim();
+
+  const phone =
+    document.getElementById("profile-phone").value.trim();
+
+  const message =
+    document.getElementById("profile-message");
+
+  if (!name) {
+    message.textContent = "Please enter your full name.";
+    return;
+  }
+
+  try {
+    const { data, error } =
+      await supabaseClient.auth.updateUser({
+        data: {
+          full_name: name,
+          phone_number: phone
+        }
+      });
+
+    if (error) {
+      message.textContent =
+        "Could not save profile: " + error.message;
+      return;
+    }
+
+    currentUser = data.user || currentUser;
+
+    document.getElementById("welcome-name").textContent =
+      "Welcome, " + name + ".";
+
+    message.textContent = "Your profile has been updated.";
+
+  } catch (error) {
+    console.error("Profile update:", error);
+    message.textContent = "An unexpected error occurred.";
+  }
 }
 
 /* LOCAL TRANSACTION HISTORY */
-function addHistory(item){
- const history=loadUserData("history");
- history.unshift({...item,id:Date.now(),date:new Date().toISOString()});
- saveUserData("history",history);
+function addHistory(item) {
+  const history = loadUserData("history");
+
+  history.unshift({
+    ...item,
+    id: Date.now(),
+    date: new Date().toISOString()
+  });
+
+  saveUserData("history", history);
 }
-function prepareSend(){
- const recipient=document.getElementById("send-recipient").value.trim();
- const country=document.getElementById("send-country").value.trim();
- const amount=Number(document.getElementById("send-amount").value);
- const currency=document.getElementById("send-currency").value;
- const note=document.getElementById("send-note").value.trim();
- const output=document.getElementById("send-message");
- if(!recipient||!country||!Number.isFinite(amount)||amount<=0){output.textContent="Please enter recipient, country and a valid amount.";return}
- addHistory({type:"Send Money request",recipient,country,amount,currency,note,status:"Draft — not sent"});
- output.innerHTML='<div class="result">Transfer request prepared and saved in your browser. No money has been sent.</div>';
- document.getElementById("send-recipient").value="";
- document.getElementById("send-country").value="";
- document.getElementById("send-amount").value="";
- document.getElementById("send-note").value="";
+
+function prepareSend() {
+  const recipient =
+    document.getElementById("send-recipient").value.trim();
+
+  const country =
+    document.getElementById("send-country").value.trim();
+
+  const amount =
+    Number(document.getElementById("send-amount").value);
+
+  const currency =
+    document.getElementById("send-currency").value;
+
+  const note =
+    document.getElementById("send-note").value.trim();
+
+  const output =
+    document.getElementById("send-message");
+
+  if (!recipient || !country ||
+      !Number.isFinite(amount) || amount <= 0) {
+    output.textContent =
+      "Please enter recipient, country and a valid amount.";
+    return;
+  }
+
+  addHistory({
+    type: "Send Money request",
+    recipient,
+    country,
+    amount,
+    currency,
+    note,
+    status: "Draft — not sent"
+  });
+
+  output.innerHTML =
+    '<div class="result">Transfer request prepared and saved in your browser. No money has been sent.</div>';
+
+  document.getElementById("send-recipient").value = "";
+  document.getElementById("send-country").value = "";
+  document.getElementById("send-amount").value = "";
+  document.getElementById("send-note").value = "";
 }
-function prepareReceive(){
- const sender=document.getElementById("receive-sender").value.trim();
- const amount=Number(document.getElementById("receive-amount").value);
- const currency=document.getElementById("receive-currency").value;
- const note=document.getElementById("receive-note").value.trim();
- const output=document.getElementById("receive-message");
- if(!sender||!Number.isFinite(amount)||amount<=0){output.textContent="Please enter sender name and a valid amount.";return}
- addHistory({type:"Receive Money request",sender,amount,currency,note,status:"Request draft — no money received"});
- output.innerHTML='<div class="result">Receive request saved in your browser. No money has been received.</div>';
- document.getElementById("receive-sender").value="";
- document.getElementById("receive-amount").value="";
- document.getElementById("receive-note").value="";
+
+function prepareReceive() {
+  const sender =
+    document.getElementById("receive-sender").value.trim();
+
+  const amount =
+    Number(document.getElementById("receive-amount").value);
+
+  const currency =
+    document.getElementById("receive-currency").value;
+
+  const note =
+    document.getElementById("receive-note").value.trim();
+
+  const output =
+    document.getElementById("receive-message");
+
+  if (!sender || !Number.isFinite(amount) || amount <= 0) {
+    output.textContent =
+      "Please enter sender name and a valid amount.";
+    return;
+  }
+
+  addHistory({
+    type: "Receive Money request",
+    sender,
+    amount,
+    currency,
+    note,
+    status: "Request draft — no money received"
+  });
+
+  output.innerHTML =
+    '<div class="result">Receive request saved in your browser. No money has been received.</div>';
+
+  document.getElementById("receive-sender").value = "";
+  document.getElementById("receive-amount").value = "";
+  document.getElementById("receive-note").value = "";
 }
 
 /* P2P MARKETPLACE */
-function showP2P(){
- const area=document.getElementById("p2p-results");
- const from=document.getElementById("p2p-from").value,to=document.getElementById("p2p-to").value;
- const filtered=reports.filter(x=>(!from||x.from===from)&&(!to||x.to===to));
- area.innerHTML="";
- if(!filtered.length){area.innerHTML='<div class="empty-state">No matching community reports found.</div>';return}
- filtered.forEach(item=>{
-  const div=document.createElement("div");div.className="data-item";
-  div.textContent=item.from+" → "+item.to+" | Rate: "+Number(item.rate).toLocaleString()+" | "+(item.type==="completed"?"Completed exchange reported":"Seller/customer quote")+" | "+new Date(item.date).toLocaleDateString();
-  area.appendChild(div);
- });
+function showP2P() {
+  const area = document.getElementById("p2p-results");
+  const from = document.getElementById("p2p-from").value;
+  const to = document.getElementById("p2p-to").value;
+
+  const filtered = reports.filter(
+    x => (!from || x.from === from) &&
+         (!to || x.to === to)
+  );
+
+  area.innerHTML = "";
+
+  if (!filtered.length) {
+    area.innerHTML =
+      '<div class="empty-state">No matching community reports found.</div>';
+    return;
+  }
+
+  filtered.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "data-item";
+
+    div.textContent =
+      item.from + " → " + item.to +
+      " | Rate: " + Number(item.rate).toLocaleString() +
+      " | " +
+      (item.type === "completed"
+        ? "Completed exchange reported"
+        : "Seller/customer quote") +
+      " | " + new Date(item.date).toLocaleDateString();
+
+    area.appendChild(div);
+  });
 }
 
 /* PAYMENT METHODS */
-function showPaymentMethods(){
- const area=document.getElementById("payment-list"),methods=loadUserData("payments");
- area.innerHTML="";
- if(!methods.length){area.innerHTML='<div class="empty-state">No payment methods saved yet.</div>';return}
- methods.forEach(method=>{
-  const div=document.createElement("div");div.className="data-item";
-  const title=document.createElement("strong");title.textContent=method.type+" — "+method.provider;
-  const detail=document.createElement("p");detail.textContent=method.reference;
-  const remove=document.createElement("button");remove.className="small-danger";remove.textContent="Remove";
-  remove.onclick=()=>removePaymentMethod(method.id);
-  div.append(title,detail,remove);area.appendChild(div);
- });
+function showPaymentMethods() {
+  const area = document.getElementById("payment-list");
+  const methods = loadUserData("payments");
+
+  area.innerHTML = "";
+
+  if (!methods.length) {
+    area.innerHTML =
+      '<div class="empty-state">No payment methods saved yet.</div>';
+    return;
+  }
+
+  methods.forEach(method => {
+    const div = document.createElement("div");
+    div.className = "data-item";
+
+    const title = document.createElement("strong");
+    title.textContent = method.type + " — " + method.provider;
+
+    const detail = document.createElement("p");
+    detail.textContent = method.reference;
+
+    const remove = document.createElement("button");
+    remove.className = "small-danger";
+    remove.textContent = "Remove";
+    remove.onclick = () => removePaymentMethod(method.id);
+
+    div.append(title, detail, remove);
+    area.appendChild(div);
+  });
 }
-function addPaymentMethod(){
- const type=document.getElementById("payment-type").value;
- const provider=document.getElementById("payment-provider").value.trim();
- const reference=document.getElementById("payment-reference").value.trim();
- const message=document.getElementById("payment-message");
- if(!provider||!reference){message.textContent="Please complete the provider and account reference.";return}
- const methods=loadUserData("payments");
- methods.push({id:Date.now(),type,provider,reference});
- saveUserData("payments",methods);
- document.getElementById("payment-provider").value="";
- document.getElementById("payment-reference").value="";
- message.textContent="Payment method saved in this browser.";
- showPaymentMethods();
+
+function addPaymentMethod() {
+  const type = document.getElementById("payment-type").value;
+  const provider =
+    document.getElementById("payment-provider").value.trim();
+
+  const reference =
+    document.getElementById("payment-reference").value.trim();
+
+  const message =
+    document.getElementById("payment-message");
+
+  if (!provider || !reference) {
+    message.textContent =
+      "Please complete the provider and account reference.";
+    return;
+  }
+
+  const methods = loadUserData("payments");
+
+  methods.push({
+    id: Date.now(),
+    type,
+    provider,
+    reference
+  });
+
+  saveUserData("payments", methods);
+
+  document.getElementById("payment-provider").value = "";
+  document.getElementById("payment-reference").value = "";
+
+  message.textContent =
+    "Payment method saved in this browser.";
+
+  showPaymentMethods();
 }
-function removePaymentMethod(id){
- saveUserData("payments",loadUserData("payments").filter(x=>x.id!==id));
- showPaymentMethods();
+
+function removePaymentMethod(id) {
+  saveUserData(
+    "payments",
+    loadUserData("payments").filter(x => x.id !== id)
+  );
+
+  showPaymentMethods();
 }
 
 /* TRANSACTION HISTORY */
-function showHistory(){
- const area=document.getElementById("history-list"),history=loadUserData("history");
- area.innerHTML="";
- if(!history.length){area.innerHTML='<div class="empty-state">No activity recorded yet.</div>';return}
- history.forEach(item=>{
-  const div=document.createElement("div");div.className="data-item";
-  const heading=document.createElement("strong");heading.textContent=item.type;
-  const details=document.createElement("p");
-  details.textContent=(item.amount||"")+" "+(item.currency||"")+" | "+(item.recipient||item.sender||item.email||"")+" | "+item.status;
-  const when=document.createElement("small");when.className="muted";when.textContent=new Date(item.date).toLocaleString();
-  div.append(heading,details,when);area.appendChild(div);
- });
+function showHistory() {
+  const area = document.getElementById("history-list");
+  const history = loadUserData("history");
+
+  area.innerHTML = "";
+
+  if (!history.length) {
+    area.innerHTML =
+      '<div class="empty-state">No activity recorded yet.</div>';
+    return;
+  }
+
+  history.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "data-item";
+
+    const heading = document.createElement("strong");
+    heading.textContent = item.type;
+
+    const details = document.createElement("p");
+    details.textContent =
+      (item.amount || "") + " " +
+      (item.currency || "") + " | " +
+      (item.recipient || item.sender || item.email || "") +
+      " | " + item.status;
+
+    const when = document.createElement("small");
+    when.className = "muted";
+    when.textContent = new Date(item.date).toLocaleString();
+
+    div.append(heading, details, when);
+    area.appendChild(div);
+  });
 }
 
 /* USDT REQUESTS */
-function prepareUsdtSend(){
- const address=document.getElementById("usdt-send-address").value.trim();
- const network=document.getElementById("usdt-send-network").value;
- const amount=Number(document.getElementById("usdt-send-amount").value);
- const note=document.getElementById("usdt-send-note").value.trim();
- const output=document.getElementById("usdt-send-message");
- if(!address||!Number.isFinite(amount)||amount<=0){output.textContent="Enter a wallet address and a valid USDT amount.";return}
- const records=loadUserData("usdt");
- records.unshift({id:Date.now(),type:"Send USDT",address,network,amount,note,status:"Draft — not broadcast",date:new Date().toISOString()});
- saveUserData("usdt",records);
- output.innerHTML='<div class="result">USDT send request saved. No blockchain transaction has been made.</div>';
- document.getElementById("usdt-send-address").value="";
- document.getElementById("usdt-send-amount").value="";
- document.getElementById("usdt-send-note").value="";
- showUsdtHistory();
-}
-function prepareUsdtReceive(){
- const network=document.getElementById("usdt-receive-network").value;
- const sender=document.getElementById("usdt-sender-name").value.trim();
- const amount=Number(document.getElementById("usdt-receive-amount").value);
- const output=document.getElementById("usdt-receive-message");
- if(!Number.isFinite(amount)||amount<=0){output.textContent="Enter a valid expected USDT amount.";return}
- const records=loadUserData("usdt");
- records.unshift({id:Date.now(),type:"Receive USDT request",sender,network,amount,status:"Request draft — not received",date:new Date().toISOString()});
- saveUserData("usdt",records);
- output.innerHTML='<div class="result">USDT receive request saved. No USDT has been received and no wallet address has been created.</div>';
- document.getElementById("usdt-sender-name").value="";
- document.getElementById("usdt-receive-amount").value="";
- showUsdtHistory();
+function prepareUsdtSend() {
+  const address =
+    document.getElementById("usdt-send-address").value.trim();
+
+  const network =
+    document.getElementById("usdt-send-network").value;
+
+  const amount =
+    Number(document.getElementById("usdt-send-amount").value);
+
+  const note =
+    document.getElementById("usdt-send-note").value.trim();
+
+  const output =
+    document.getElementById("usdt-send-message");
+
+  if (!address || !Number.isFinite(amount) || amount <= 0) {
+    output.textContent =
+      "Enter a wallet address and a valid USDT amount.";
+    return;
+  }
+
+  const records = loadUserData("usdt");
+
+  records.unshift({
+    id: Date.now(),
+    type: "Send USDT",
+    address,
+    network,
+    amount,
+    note,
+    status: "Draft — not broadcast",
+    date: new Date().toISOString()
+  });
+
+  saveUserData("usdt", records);
+
+  output.innerHTML =
+    '<div class="result">USDT send request saved. No blockchain transaction has been made.</div>';
+
+  document.getElementById("usdt-send-address").value = "";
+  document.getElementById("usdt-send-amount").value = "";
+  document.getElementById("usdt-send-note").value = "";
+
+  showUsdtHistory();
 }
 
-/* DISPLAY SAFE NETWORK INFORMATION — NO FAKE ADDRESSES */
-function showReceiveNetworkInfo(){
- const network=document.getElementById("usdt-receive-network").value;
- const area=document.getElementById("receive-network-info");
- const names={
-  TRC20:"TRON (TRC20)",
-  ERC20:"Ethereum (ERC20)",
-  BEP20:"BNB Smart Chain (BEP20)"
- };
- area.innerHTML="";
- const heading=document.createElement("h3");
- heading.textContent=names[network]||network;
- const message=document.createElement("div");
- message.className="address-placeholder";
- message.textContent="Wallet not connected. A verified "+network+" receiving address will appear here after secure wallet integration. Do not send USDT yet.";
- area.append(heading,message);
+function prepareUsdtReceive() {
+  const network =
+    document.getElementById("usdt-receive-network").value;
+
+  const sender =
+    document.getElementById("usdt-sender-name").value.trim();
+
+  const amount =
+    Number(document.getElementById("usdt-receive-amount").value);
+
+  const output =
+    document.getElementById("usdt-receive-message");
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    output.textContent = "Enter a valid expected USDT amount.";
+    return;
+  }
+
+  const records = loadUserData("usdt");
+
+  records.unshift({
+    id: Date.now(),
+    type: "Receive USDT request",
+    sender,
+    network,
+    amount,
+    status: "Request draft — not received",
+    date: new Date().toISOString()
+  });
+
+  saveUserData("usdt", records);
+
+  output.innerHTML =
+    '<div class="result">USDT receive request saved. No USDT has been received and no wallet address has been created.</div>';
+
+  document.getElementById("usdt-sender-name").value = "";
+  document.getElementById("usdt-receive-amount").value = "";
+
+  showUsdtHistory();
+}
+
+/* NETWORK INFORMATION */
+function showReceiveNetworkInfo() {
+  const network =
+    document.getElementById("usdt-receive-network").value;
+
+  const area =
+    document.getElementById("receive-network-info");
+
+  const names = {
+    TRC20: "TRON (TRC20)",
+    ERC20: "Ethereum (ERC20)",
+    BEP20: "BNB Smart Chain (BEP20)"
+  };
+
+  area.innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = names[network] || network;
+
+  const message = document.createElement("div");
+  message.className = "address-placeholder";
+
+  message.textContent =
+    "Wallet not connected. A verified " + network +
+    " receiving address will appear here after secure wallet integration. Do not send USDT yet.";
+
+  area.append(heading, message);
 }
 
 /* BRIDGE EMAIL TRANSFER DRAFT */
-function prepareBridgeEmailTransfer(){
- const email=document.getElementById("bridge-usdt-recipient").value.trim().toLowerCase();
- const amount=Number(document.getElementById("bridge-usdt-amount").value);
- const note=document.getElementById("bridge-usdt-note").value.trim();
- const output=document.getElementById("bridge-usdt-send-message");
- const ownEmail=(currentUser?.email||"").toLowerCase();
+function prepareBridgeEmailTransfer() {
+  const email =
+    document.getElementById("bridge-usdt-recipient")
+      .value.trim().toLowerCase();
 
- if(!currentUser){output.textContent="Please log in to your BRIDGE account first.";return}
- if(!email||!email.includes("@")){output.textContent="Enter a valid recipient email address.";return}
- if(email===ownEmail){output.textContent="You cannot send a transfer to your own email.";return}
- if(!Number.isFinite(amount)||amount<=0){output.textContent="Enter a valid USDT amount.";return}
+  const amount =
+    Number(document.getElementById("bridge-usdt-amount").value);
 
- const records=loadUserData("usdt");
- records.unshift({
-  id:Date.now(),
-  type:"BRIDGE Email Transfer",
-  email,
-  amount,
-  note,
-  commission:0,
-  status:"Draft — recipient not verified, transfer not sent",
-  date:new Date().toISOString()
- });
- saveUserData("usdt",records);
- addHistory({
-  type:"BRIDGE USDT Email Transfer",
-  recipient:email,
-  amount,
-  currency:"USDT",
-  status:"Draft — not sent; planned commission 0 USDT"
- });
- output.innerHTML='<div class="result">Your BRIDGE email transfer draft has been saved. Planned commission: 0 USDT. No USDT has been transferred and the recipient has not been verified.</div>';
- document.getElementById("bridge-usdt-recipient").value="";
- document.getElementById("bridge-usdt-amount").value="";
- document.getElementById("bridge-usdt-note").value="";
- showUsdtHistory();
-}
-function showOwnBridgeEmail(){
- const field=document.getElementById("bridge-own-email");
- if(field)field.value=currentUser?.email||"";
-}
-function copyBridgeEmail(){
- const email=currentUser?.email;
- const message=document.getElementById("bridge-email-message");
- if(!email){message.textContent="Please log in first.";return}
- if(navigator.clipboard&&navigator.clipboard.writeText){
-  navigator.clipboard.writeText(email).then(()=>{
-   message.textContent="Your BRIDGE email has been copied.";
-  }).catch(()=>{message.textContent="Copy was not available. You can select and copy the email manually."});
- }else{
-  document.getElementById("bridge-own-email").select();
-  message.textContent="Select and copy your email manually.";
- }
+  const note =
+    document.getElementById("bridge-usdt-note").value.trim();
+
+  const output =
+    document.getElementById("bridge-usdt-send-message");
+
+  const ownEmail = (currentUser?.email || "").toLowerCase();
+
+  if (!currentUser) {
+    output.textContent =
+      "Please log in to your BRIDGE account first.";
+    return;
+  }
+
+  if (!email || !email.includes("@")) {
+    output.textContent = "Enter a valid recipient email address.";
+    return;
+  }
+
+  if (email === ownEmail) {
+    output.textContent =
+      "You cannot send a transfer to your own email.";
+    return;
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    output.textContent = "Enter a valid USDT amount.";
+    return;
+  }
+
+  const records = loadUserData("usdt");
+
+  records.unshift({
+    id: Date.now(),
+    type: "BRIDGE Email Transfer",
+    email,
+    amount,
+    note,
+    commission: 0,
+    status: "Draft — recipient not verified, transfer not sent",
+    date: new Date().toISOString()
+  });
+
+  saveUserData("usdt", records);
+
+  addHistory({
+    type: "BRIDGE USDT Email Transfer",
+    recipient: email,
+    amount,
+    currency: "USDT",
+    status: "Draft — not sent; planned commission 0 USDT"
+  });
+
+  output.innerHTML =
+    '<div class="result">Your BRIDGE email transfer draft has been saved. Planned commission: 0 USDT. No USDT has been transferred and the recipient has not been verified.</div>';
+
+  document.getElementById("bridge-usdt-recipient").value = "";
+  document.getElementById("bridge-usdt-amount").value = "";
+  document.getElementById("bridge-usdt-note").value = "";
+
+  showUsdtHistory();
 }
 
-function showUsdtHistory(){
- const area=document.getElementById("usdt-history-list"),records=loadUserData("usdt");
- area.innerHTML="";
- if(!records.length){area.innerHTML='<div class="empty-state">No USDT requests recorded yet.</div>';return}
- records.forEach(item=>{
-  const div=document.createElement("div");div.className="data-item";
-  const title=document.createElement("strong");
-  title.textContent=item.type+" — "+item.amount+" USDT";
-  const details=document.createElement("p");
-  details.textContent=(item.network?"Network: "+item.network:"BRIDGE email transfer")+(item.address?" | Wallet: "+item.address:"")+(item.sender?" | Sender: "+item.sender:"")+(item.email?" | Recipient: "+item.email:"");
-  const fee=document.createElement("p");
-  if(item.type==="BRIDGE Email Transfer")fee.textContent="Planned commission: 0 USDT";
-  const status=document.createElement("span");status.className="status";status.textContent=item.status;
-  const date=document.createElement("p");date.className="muted";date.textContent=new Date(item.date).toLocaleString();
-  div.append(title,details);
-  if(fee.textContent)div.appendChild(fee);
-  div.append(status,date);area.appendChild(div);
- });
+function showOwnBridgeEmail() {
+  const field = document.getElementById("bridge-own-email");
+
+  if (field) {
+    field.value = currentUser?.email || "";
+  }
+}
+
+function copyBridgeEmail() {
+  const email = currentUser?.email;
+  const message = document.getElementById("bridge-email-message");
+
+  if (!email) {
+    message.textContent = "Please log in first.";
+    return;
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email)
+      .then(() => {
+        message.textContent =
+          "Your BRIDGE email has been copied.";
+      })
+      .catch(() => {
+        message.textContent =
+          "Copy was not available. You can select and copy the email manually.";
+      });
+  } else {
+    document.getElementById("bridge-own-email").select();
+
+    message.textContent =
+      "Select and copy your email manually.";
+  }
+}
+
+function showUsdtHistory() {
+  const area = document.getElementById("usdt-history-list");
+  const records = loadUserData("usdt");
+
+  area.innerHTML = "";
+
+  if (!records.length) {
+    area.innerHTML =
+      '<div class="empty-state">No USDT requests recorded yet.</div>';
+    return;
+  }
+
+  records.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "data-item";
+
+    const title = document.createElement("strong");
+    title.textContent = item.type + " — " + item.amount + " USDT";
+
+    const details = document.createElement("p");
+
+    details.textContent =
+      (item.network
+        ? "Network: " + item.network
+        : "BRIDGE email transfer") +
+      (item.address ? " | Wallet: " + item.address : "") +
+      (item.sender ? " | Sender: " + item.sender : "") +
+      (item.email ? " | Recipient: " + item.email : "");
+
+    const fee = document.createElement("p");
+
+    if (item.type === "BRIDGE Email Transfer") {
+      fee.textContent = "Planned commission: 0 USDT";
+    }
+
+    const status = document.createElement("span");
+    status.className = "status";
+    status.textContent = item.status;
+
+    const date = document.createElement("p");
+    date.className = "muted";
+    date.textContent = new Date(item.date).toLocaleString();
+
+    div.append(title, details);
+
+    if (fee.textContent) {
+      div.appendChild(fee);
+    }
+
+    div.append(status, date);
+    area.appendChild(div);
+  });
 }
 
 /* PASSWORD SETTINGS */
-async function changePassword(){
- const password=document.getElementById("new-password").value;
- const confirm=document.getElementById("confirm-new-password").value;
- const message=document.getElementById("settings-message");
- if(password.length<8){message.textContent="Password must contain at least 8 characters.";return}
- if(password!==confirm){message.textContent="Passwords do not match.";return}
- const {error}=await supabaseClient.auth.updateUser({password});
- if(error){message.textContent="Password update failed: "+error.message;return}
- message.textContent="Password updated successfully.";
- document.getElementById("new-password").value="";
- document.getElementById("confirm-new-password").value="";
+async function changePassword() {
+  const password =
+    document.getElementById("new-password").value;
+
+  const confirm =
+    document.getElementById("confirm-new-password").value;
+
+  const message =
+    document.getElementById("settings-message");
+
+  if (password.length < 8) {
+    message.textContent =
+      "Password must contain at least 8 characters.";
+    return;
+  }
+
+  if (password !== confirm) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  const { error } =
+    await supabaseClient.auth.updateUser({ password });
+
+  if (error) {
+    message.textContent =
+      "Password update failed: " + error.message;
+    return;
+  }
+
+  message.textContent = "Password updated successfully.";
+
+  document.getElementById("new-password").value = "";
+  document.getElementById("confirm-new-password").value = "";
 }
 
 /* SIGN UP */
-async function signUp(){
- const fullName=document.getElementById("signup-name").value.trim();
- const email=document.getElementById("signup-email").value.trim();
- const password=document.getElementById("signup-password").value;
- const confirmPassword=document.getElementById("signup-password-confirm").value;
- const message=document.getElementById("auth-message");
- if(!fullName||!email||!password||!confirmPassword||!phoneInput.value.trim()){
-  message.textContent="Please fill in all fields.";return;
- }
- if(password!==confirmPassword){message.textContent="Passwords do not match.";return}
- try{
-  let fullPhone=phoneInput.value.trim();
-  if(iti){
-   try{
-    await iti.promise;
-    if(!iti.isValidNumber()){message.textContent="Please enter a valid phone number.";return}
-    fullPhone=iti.getNumber();
-   }catch(phoneError){console.warn("Phone utilities unavailable:",phoneError)}
+async function signUp() {
+  const fullName =
+    document.getElementById("signup-name").value.trim();
+
+  const email =
+    document.getElementById("signup-email").value.trim();
+
+  const password =
+    document.getElementById("signup-password").value;
+
+  const confirmPassword =
+    document.getElementById("signup-password-confirm").value;
+
+  const message =
+    document.getElementById("auth-message");
+
+  if (
+    !fullName ||
+    !email ||
+    !password ||
+    !confirmPassword ||
+    !phoneInput.value.trim()
+  ) {
+    message.textContent = "Please fill in all fields.";
+    return;
   }
-  const {error}=await supabaseClient.auth.signUp({
-   email,password,
-   options:{data:{full_name:fullName,phone_number:fullPhone}}
-  });
-  message.textContent=error?error.message:"Account created! Check your email to confirm registration.";
- }catch(error){
-  message.textContent="Registration failed. Please try again.";
-  console.error(error);
- }
+
+  if (password !== confirmPassword) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  try {
+    let fullPhone = phoneInput.value.trim();
+
+    if (iti) {
+      try {
+        await iti.promise;
+
+        if (!iti.isValidNumber()) {
+          message.textContent =
+            "Please enter a valid phone number.";
+          return;
+        }
+
+        fullPhone = iti.getNumber();
+
+      } catch (phoneError) {
+        console.warn(
+          "Phone utilities unavailable:",
+          phoneError
+        );
+      }
+    }
+
+    const { error } =
+      await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            phone_number: fullPhone
+          }
+        }
+      });
+
+    message.textContent = error
+      ? error.message
+      : "Account created! Check your email to confirm registration.";
+
+  } catch (error) {
+    message.textContent =
+      "Registration failed. Please try again.";
+
+    console.error(error);
+  }
 }
 
 /* LOGIN */
-async function logIn(){
- const email=document.getElementById("login-email").value.trim();
- const password=document.getElementById("login-password").value;
- const message=document.getElementById("auth-message");
- if(!email||!password){message.textContent="Enter your email and password.";return}
- const {error}=await supabaseClient.auth.signInWithPassword({email,password});
- if(error){message.textContent=error.message;return}
- message.textContent="Login successful!";
- await checkUser();
+async function logIn() {
+  const email =
+    document.getElementById("login-email").value.trim();
+
+  const password =
+    document.getElementById("login-password").value;
+
+  const message =
+    document.getElementById("auth-message");
+
+  if (!email || !password) {
+    message.textContent =
+      "Enter your email and password.";
+    return;
+  }
+
+  const { error } =
+    await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  message.textContent = "Login successful!";
+
+  await checkUser();
 }
 
 /* FORGOT PASSWORD */
-async function forgotPassword(){
- const message=document.getElementById("auth-message");
- const email=document.getElementById("login-email").value.trim()||document.getElementById("signup-email").value.trim();
- if(!email){message.textContent="Please enter your email first.";return}
- const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
- message.textContent=error?error.message:"Password reset link sent. Please check your email.";
+async function forgotPassword() {
+  const message =
+    document.getElementById("auth-message");
+
+  const email =
+    document.getElementById("login-email").value.trim() ||
+    document.getElementById("signup-email").value.trim();
+
+  if (!email) {
+    message.textContent =
+      "Please enter your email first.";
+    return;
+  }
+
+  const { error } =
+    await supabaseClient.auth.resetPasswordForEmail(
+      email,
+      { redirectTo: window.location.origin }
+    );
+
+  message.textContent = error
+    ? error.message
+    : "Password reset link sent. Please check your email.";
 }
 
 /* LOGOUT */
-async function logOut(){
- const {error}=await supabaseClient.auth.signOut();
- if(error){document.getElementById("auth-message").textContent=error.message;return}
- await checkUser();
- window.scrollTo({top:0,behavior:"smooth"});
+async function logOut() {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    document.getElementById("auth-message").textContent =
+      error.message;
+    return;
+  }
+
+  await checkUser();
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
-/* CHECK USER SESSION */
-async function checkUser(){
- const {data,error}=await supabaseClient.auth.getSession();
- if(error){console.error(error);return}
- if(data.session){
-  currentUser=data.session.user;
-  document.getElementById("user-email").textContent=currentUser.email||"";
-  const name=currentUser.user_metadata?.full_name||"Welcome to your personal account.";
-  document.getElementById("welcome-name").textContent="Welcome, "+name+".";
-  document.getElementById("user-account").style.display="flex";
-  document.getElementById("auth-section").style.display="none";
-  document.getElementById("header-actions").style.display="none";
-  document.getElementById("hero-actions").style.display="none";
-  showOwnBridgeEmail();
-  openView("overview");
- }else{
-  currentUser=null;
-  document.getElementById("user-account").style.display="none";
-  document.getElementById("auth-section").style.display="block";
-  document.getElementById("header-actions").style.display="flex";
-  document.getElementById("hero-actions").style.display="flex";
- }
+/* CHECK USER SESSION + WORKER VERIFICATION */
+async function checkUser() {
+  const { data, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error("Session error:", error);
+    return;
+  }
+
+  if (data.session) {
+    currentUser = data.session.user;
+
+    document.getElementById("user-email").textContent =
+      currentUser.email || "";
+
+    const name =
+      currentUser.user_metadata?.full_name ||
+      "Welcome to your personal account.";
+
+    document.getElementById("welcome-name").textContent =
+      "Welcome, " + name + ".";
+
+    document.getElementById("user-account").style.display =
+      "flex";
+
+    document.getElementById("auth-section").style.display =
+      "none";
+
+    document.getElementById("header-actions").style.display =
+      "none";
+
+    document.getElementById("hero-actions").style.display =
+      "none";
+
+    showOwnBridgeEmail();
+
+    openView("overview");
+
+    await verifyBridgeSession(data.session);
+
+  } else {
+    currentUser = null;
+    bridgeSessionVerified = false;
+
+    document.getElementById("user-account").style.display =
+      "none";
+
+    document.getElementById("auth-section").style.display =
+      "block";
+
+    document.getElementById("header-actions").style.display =
+      "flex";
+
+    document.getElementById("hero-actions").style.display =
+      "flex";
+
+    const status =
+      document.getElementById("backend-auth-status");
+
+    if (status) {
+      status.textContent =
+        "Please sign in to verify your BRIDGE session.";
+    }
+  }
 }
-supabaseClient.auth.onAuthStateChange((_event,session)=>{
- currentUser=session?.user||null;
- setTimeout(()=>checkUser(),0);
+
+/* AUTH STATE LISTENER */
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  currentUser = session?.user || null;
+
+  setTimeout(() => {
+    checkUser();
+  }, 0);
 });
 
 /* INITIALIZE */
 showRates();
 checkUser();
-</script>
 </body>
 </html>
