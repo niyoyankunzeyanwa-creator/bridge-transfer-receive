@@ -1,5 +1,11 @@
 {
   "dependencies": {
     "@tatumio/wallet-sdk": "^0.8.0"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
   }
 }
