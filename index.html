@@ -639,14 +639,21 @@ let walletRequestInProgress = false;
 let reports = [];
 
 try {
-  const savedReports = JSON.parse(localStorage.getItem("bridgeRates") || "[]");
+  const savedReports = JSON.parse(
+    localStorage.getItem("bridgeRates") || "[]"
+  );
+
   reports = Array.isArray(savedReports) ? savedReports : [];
 } catch (error) {
   reports = [];
 }
 
 function saveReports() {
-  localStorage.setItem("bridgeRates", JSON.stringify(reports));
+  try {
+    localStorage.setItem("bridgeRates", JSON.stringify(reports));
+  } catch (error) {
+    console.error("Could not save market rates:", error);
+  }
 }
 
 function getUserKey() {
@@ -659,7 +666,10 @@ function userStorageKey(type) {
 
 function loadUserData(type) {
   try {
-    const data = JSON.parse(localStorage.getItem(userStorageKey(type)) || "[]");
+    const data = JSON.parse(
+      localStorage.getItem(userStorageKey(type)) || "[]"
+    );
+
     return Array.isArray(data) ? data : [];
   } catch (error) {
     return [];
@@ -667,7 +677,14 @@ function loadUserData(type) {
 }
 
 function saveUserData(type, data) {
-  localStorage.setItem(userStorageKey(type), JSON.stringify(data));
+  try {
+    localStorage.setItem(
+      userStorageKey(type),
+      JSON.stringify(data)
+    );
+  } catch (error) {
+    console.error("Could not save user data:", error);
+  }
 }
 
 /* =========================================
@@ -685,21 +702,34 @@ async function verifyBridgeSession(session) {
 
   if (!session || !session.access_token || !session.user) {
     if (status) {
-      status.textContent = "Please sign in to verify your BRIDGE session.";
+      status.textContent =
+        "Please sign in to verify your BRIDGE session.";
     }
+
     return false;
   }
 
   try {
-    const response = await fetch(BRIDGE_WORKER_URL + "/auth-check", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + session.access_token,
-        "Content-Type": "application/json"
+    const response = await fetch(
+      BRIDGE_WORKER_URL + "/auth-check",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + session.access_token,
+          "Content-Type": "application/json"
+        }
       }
-    });
+    );
 
-    const result = await response.json();
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (jsonError) {
+      throw new Error(
+        "The BRIDGE security server returned an invalid response."
+      );
+    }
 
     if (
       !response.ok ||
@@ -710,19 +740,24 @@ async function verifyBridgeSession(session) {
         status.textContent =
           "BRIDGE could not verify this session. Please sign in again.";
       }
+
       return false;
     }
 
     bridgeSessionVerified = true;
 
     if (status) {
-      status.textContent = "BRIDGE security verification successful.";
+      status.textContent =
+        "BRIDGE security verification successful.";
     }
 
     return true;
 
   } catch (error) {
-    console.error("BRIDGE authentication check failed:", error);
+    console.error(
+      "BRIDGE authentication check failed:",
+      error
+    );
 
     if (status) {
       status.textContent =
@@ -739,10 +774,13 @@ async function verifyBridgeSession(session) {
 
 async function getBridgeAccessToken() {
   if (!currentUser || !bridgeSessionVerified) {
-    throw new Error("Your BRIDGE session is not verified. Please sign in again.");
+    throw new Error(
+      "Your BRIDGE session is not verified. Please sign in again."
+    );
   }
 
-  const { data, error } = await supabaseClient.auth.getSession();
+  const { data, error } =
+    await supabaseClient.auth.getSession();
 
   if (error) {
     throw new Error(error.message);
@@ -755,7 +793,10 @@ async function getBridgeAccessToken() {
     session.user?.id !== currentUser.id
   ) {
     bridgeSessionVerified = false;
-    throw new Error("Your login session has expired. Please sign in again.");
+
+    throw new Error(
+      "Your login session has expired. Please sign in again."
+    );
   }
 
   return session.access_token;
@@ -766,12 +807,22 @@ async function getBridgeAccessToken() {
 ========================================= */
 
 async function loadBridgeWalletStatus() {
-  const statusBox = document.getElementById("bridge-wallet-status");
-  const addressBox = document.getElementById("bridge-wallet-address");
-  const addressValue = document.getElementById("bridge-wallet-address-value");
-  const button = document.getElementById("generate-bridge-wallet-btn");
+  const statusBox =
+    document.getElementById("bridge-wallet-status");
 
-  if (!statusBox || !addressBox || !addressValue) return;
+  const addressBox =
+    document.getElementById("bridge-wallet-address");
+
+  const addressValue =
+    document.getElementById("bridge-wallet-address-value");
+
+  const button =
+    document.getElementById("generate-bridge-wallet-btn");
+
+  if (!statusBox || !addressBox || !addressValue) {
+    console.warn("BRIDGE wallet HTML elements are missing.");
+    return;
+  }
 
   addressBox.style.display = "none";
   addressValue.textContent = "";
@@ -780,27 +831,48 @@ async function loadBridgeWalletStatus() {
     statusBox.textContent =
       "Please log in and complete BRIDGE security verification first.";
 
-    if (button) button.disabled = true;
+    if (button) {
+      button.disabled = true;
+    }
+
     return;
   }
 
-  if (button) button.disabled = true;
+  if (button) {
+    button.disabled = true;
+  }
+
   statusBox.textContent = "Checking your BRIDGE wallet...";
 
   try {
     const token = await getBridgeAccessToken();
 
-    const response = await fetch(BRIDGE_WORKER_URL + "/wallet/status", {
-      method: "GET",
-      headers: {
-        "Authorization": "Bearer " + token
+    const response = await fetch(
+      BRIDGE_WORKER_URL + "/wallet/status",
+      {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + token
+        }
       }
-    });
+    );
 
-    const result = await response.json();
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (jsonError) {
+      throw new Error(
+        "The wallet server returned an invalid response."
+      );
+    }
 
     if (!response.ok) {
-      throw new Error(result.error || result.message || "Could not load wallet status.");
+      throw new Error(
+        result.error ||
+        result.message ||
+        "Could not load wallet status."
+      );
     }
 
     const walletAddress =
@@ -809,7 +881,8 @@ async function loadBridgeWalletStatus() {
       result.address ||
       "";
 
-    const walletStatus = String(result.status || "pending").toLowerCase();
+    const walletStatus =
+      String(result.status || "pending").toLowerCase();
 
     if (walletAddress && walletStatus === "active") {
       statusBox.textContent =
@@ -821,6 +894,7 @@ async function loadBridgeWalletStatus() {
       if (button) {
         button.textContent = "Wallet Already Generated";
         button.disabled = true;
+        button.onclick = null;
       }
 
     } else if (walletStatus === "failed") {
@@ -828,8 +902,9 @@ async function loadBridgeWalletStatus() {
         "Wallet generation previously failed. Check the wallet record before trying again.";
 
       if (button) {
-        button.textContent = "Check Wallet Before Retry";
+        button.textContent = "Check Wallet Status";
         button.disabled = false;
+        button.onclick = loadBridgeWalletStatus;
       }
 
     } else {
@@ -837,20 +912,23 @@ async function loadBridgeWalletStatus() {
         "No active wallet address is available yet. You can generate your BSC Testnet wallet.";
 
       if (button) {
-  button.textContent = "Generate BSC Testnet Wallet";
-  button.disabled = false;
-  button.onclick = generateBridgeWallet;
-}
+        button.textContent = "Generate BSC Testnet Wallet";
+        button.disabled = false;
+        button.onclick = generateBridgeWallet;
+      }
     }
 
   } catch (error) {
     console.error("Wallet status error:", error);
-    statusBox.textContent = error.message ||
+
+    statusBox.textContent =
+      error.message ||
       "Could not check wallet status. Please try again later.";
 
     if (button) {
       button.disabled = false;
       button.textContent = "Check Wallet Status";
+      button.onclick = loadBridgeWalletStatus;
     }
   }
 }
@@ -860,10 +938,26 @@ async function loadBridgeWalletStatus() {
 ========================================= */
 
 async function generateBridgeWallet() {
-  const button = document.getElementById("generate-bridge-wallet-btn");
-  const statusBox = document.getElementById("bridge-wallet-status");
+  const button =
+    document.getElementById("generate-bridge-wallet-btn");
 
-  if (walletRequestInProgress) return;
+  const statusBox =
+    document.getElementById("bridge-wallet-status");
+
+  const addressBox =
+    document.getElementById("bridge-wallet-address");
+
+  const addressValue =
+    document.getElementById("bridge-wallet-address-value");
+
+  if (!statusBox || !addressBox || !addressValue) {
+    console.error("BRIDGE wallet HTML elements are missing.");
+    return;
+  }
+
+  if (walletRequestInProgress) {
+    return;
+  }
 
   if (!currentUser || !bridgeSessionVerified) {
     statusBox.textContent =
@@ -875,7 +969,9 @@ async function generateBridgeWallet() {
     "Generate your BRIDGE BSC Testnet wallet? This action should only be started once. Continue?"
   );
 
-  if (!confirmed) return;
+  if (!confirmed) {
+    return;
+  }
 
   walletRequestInProgress = true;
 
@@ -890,15 +986,26 @@ async function generateBridgeWallet() {
   try {
     const token = await getBridgeAccessToken();
 
-    const response = await fetch(BRIDGE_WORKER_URL + "/wallet/generate", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + token,
-        "Content-Type": "application/json"
+    const response = await fetch(
+      BRIDGE_WORKER_URL + "/wallet/generate",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        }
       }
-    });
+    );
 
-    const result = await response.json();
+    let result;
+
+    try {
+      result = await response.json();
+    } catch (jsonError) {
+      throw new Error(
+        "The wallet server returned an invalid response. Check wallet status before retrying."
+      );
+    }
 
     if (!response.ok || result.success !== true) {
       throw new Error(
@@ -923,21 +1030,21 @@ async function generateBridgeWallet() {
     statusBox.textContent =
       "Your BRIDGE BSC Testnet wallet was generated successfully.";
 
-    document.getElementById("bridge-wallet-address-value").textContent =
-      walletAddress;
-
-    document.getElementById("bridge-wallet-address").style.display = "block";
+    addressValue.textContent = walletAddress;
+    addressBox.style.display = "block";
 
     if (button) {
       button.textContent = "Wallet Generated";
       button.disabled = true;
+      button.onclick = null;
     }
 
   } catch (error) {
     console.error("Wallet generation error:", error);
 
     statusBox.textContent =
-      "Wallet generation was not confirmed: " + error.message +
+      "Wallet generation was not confirmed: " +
+      error.message +
       " Check wallet status before attempting another generation.";
 
     if (button) {
@@ -946,126 +1053,13 @@ async function generateBridgeWallet() {
       button.onclick = loadBridgeWalletStatus;
     }
 
-    /*
-      IMPORTANT:
-      Do not automatically retry wallet generation after an error.
-      First check /wallet/status and the Supabase wallet record.
-    */
-
+    
   } finally {
     walletRequestInProgress = false;
   }
 }
-</script>
-</body>
-</html>
 
-
-let currentUser = null;
-let bridgeSessionVerified = false;
-let checkingSession = false;
-
-let reports = [];
-
-try {
-  const savedReports = JSON.parse(localStorage.getItem("bridgeRates") || "[]");
-  reports = Array.isArray(savedReports) ? savedReports : [];
-} catch (error) {
-  reports = [];
-}
-
-function saveReports() {
-  localStorage.setItem("bridgeRates", JSON.stringify(reports));
-}
-
-function getUserKey() {
-  return currentUser ? currentUser.id : "guest";
-}
-
-function userStorageKey(type) {
-  return "bridge_" + type + "_" + getUserKey();
-}
-
-function loadUserData(type) {
-  try {
-    const data = JSON.parse(localStorage.getItem(userStorageKey(type)) || "[]");
-    return Array.isArray(data) ? data : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveUserData(type, data) {
-  localStorage.setItem(userStorageKey(type), JSON.stringify(data));
-}
-
-/* =========================================
-   CLOUDFLARE WORKER AUTHENTICATION
-========================================= */
-
-async function verifyBridgeSession(session) {
-  const status = document.getElementById("backend-auth-status");
-
-  bridgeSessionVerified = false;
-
-  if (status) {
-    status.textContent = "Checking BRIDGE security...";
-  }
-
-  if (!session || !session.access_token || !session.user) {
-    if (status) {
-      status.textContent = "Please sign in to verify your BRIDGE session.";
-    }
-    return false;
-  }
-
-  try {
-    const response = await fetch(BRIDGE_WORKER_URL + "/auth-check", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + session.access_token,
-        "Content-Type": "application/json"
-      }
-    });
-
-    let result;
-
-    try {
-      result = await response.json();
-    } catch (jsonError) {
-      throw new Error("The BRIDGE security server returned an invalid response.");
-    }
-
-    if (
-      !response.ok ||
-      result.authenticated !== true ||
-      result.userId !== session.user.id
-    ) {
-      if (status) {
-        status.textContent = "BRIDGE could not verify this session. Please sign in again.";
-      }
-      return false;
-    }
-
-    bridgeSessionVerified = true;
-
-    if (status) {
-      status.textContent = "BRIDGE security verification successful.";
-    }
-
-    return true;
-
-  } catch (error) {
-    console.error("BRIDGE authentication check failed:", error);
-
-    if (status) {
-      status.textContent =
-        "Could not reach BRIDGE security server. Please try again.";
-    }
-
-    return false;
-  }
-}
+/* NEXT PART CONTINUES HERE — DO NOT CLOSE SCRIPT */
 
 /* =========================================
    MARKET RATES
@@ -1077,13 +1071,16 @@ function showRates() {
   if (!area) return;
 
   if (!reports.length) {
-    area.textContent = "No community rates have been submitted yet.";
+    area.textContent =
+      "No community rates have been submitted yet.";
     return;
   }
 
   const groups = {};
 
   reports.forEach(item => {
+    if (!item.from || !item.to) return;
+
     const key = item.from + "-" + item.to;
 
     if (!groups[key]) {
@@ -1097,14 +1094,21 @@ function showRates() {
 
   Object.keys(groups).forEach(key => {
     const items = groups[key];
-    const values = items.map(x => Number(x.rate)).filter(Number.isFinite);
+
+    const values = items
+      .map(x => Number(x.rate))
+      .filter(Number.isFinite);
 
     if (!values.length) return;
 
-    const average = values.reduce((a, b) => a + b, 0) / values.length;
+    const average =
+      values.reduce((a, b) => a + b, 0) / values.length;
+
     const minimum = Math.min(...values);
     const maximum = Math.max(...values);
-    const completed = items.filter(x => x.type === "completed").length;
+
+    const completed =
+      items.filter(x => x.type === "completed").length;
 
     const div = document.createElement("div");
     div.className = "rate-item";
@@ -1122,13 +1126,15 @@ function showRates() {
 }
 
 function submitRate() {
-  const from = document.getElementById("sellCurrency").value;
-  const to = document.getElementById("buyCurrency").value;
-  const rate = Number(document.getElementById("rate").value);
-  const type = document.getElementById("rateType").value;
+  const from = document.getElementById("sellCurrency")?.value;
+  const to = document.getElementById("buyCurrency")?.value;
+  const rate = Number(document.getElementById("rate")?.value);
+  const type = document.getElementById("rateType")?.value;
   const result = document.getElementById("submitResult");
 
-  if (from === to) {
+  if (!result) return;
+
+  if (!from || !to || from === to) {
     alert("Choose two different currencies.");
     return;
   }
@@ -1150,14 +1156,22 @@ function submitRate() {
   showRates();
 
   result.style.display = "block";
-  result.textContent = "Your rate has been saved in this browser.";
+  result.textContent =
+    "Your rate has been saved in this browser.";
 
-  document.getElementById("rate").value = "";
+  const rateInput = document.getElementById("rate");
+
+  if (rateInput) {
+    rateInput.value = "";
+  }
 }
 
 function calculateRate(amount, from, to) {
   if (from === to) {
-    return {value: amount, rate: 1};
+    return {
+      value: amount,
+      rate: 1
+    };
   }
 
   const matching = reports.filter(
@@ -1166,7 +1180,8 @@ function calculateRate(amount, from, to) {
 
   if (matching.length) {
     const average =
-      matching.reduce((s, x) => s + Number(x.rate), 0) / matching.length;
+      matching.reduce((sum, x) => sum + Number(x.rate), 0) /
+      matching.length;
 
     return {
       value: amount * average,
@@ -1180,7 +1195,10 @@ function calculateRate(amount, from, to) {
 
   if (reverse.length) {
     const average =
-      reverse.reduce((s, x) => s + Number(x.rate), 0) / reverse.length;
+      reverse.reduce((sum, x) => sum + Number(x.rate), 0) /
+      reverse.length;
+
+    if (!average) return null;
 
     return {
       value: amount / average,
@@ -1192,10 +1210,17 @@ function calculateRate(amount, from, to) {
 }
 
 function convert() {
-  const amount = Number(document.getElementById("amount").value);
-  const from = document.getElementById("from").value;
-  const to = document.getElementById("to").value;
-  const output = document.getElementById("conversionResult");
+  const amount = Number(
+    document.getElementById("amount")?.value
+  );
+
+  const from = document.getElementById("from")?.value;
+  const to = document.getElementById("to")?.value;
+
+  const output =
+    document.getElementById("conversionResult");
+
+  if (!output) return;
 
   if (!Number.isFinite(amount) || amount < 0) {
     output.textContent = "Enter a valid amount.";
@@ -1206,16 +1231,25 @@ function convert() {
 
   output.textContent = result
     ? amount.toLocaleString() + " " + from + " ≈ " +
-      result.value.toLocaleString(undefined, {maximumFractionDigits: 4}) +
+      result.value.toLocaleString(undefined, {
+        maximumFractionDigits: 4
+      }) +
       " " + to + " (community-reported average)."
     : "No reported rate is available for this currency pair yet.";
 }
 
 function dashboardConvert() {
-  const amount = Number(document.getElementById("dash-amount").value);
-  const from = document.getElementById("dash-from").value;
-  const to = document.getElementById("dash-to").value;
-  const output = document.getElementById("dash-conversion-result");
+  const amount = Number(
+    document.getElementById("dash-amount")?.value
+  );
+
+  const from = document.getElementById("dash-from")?.value;
+  const to = document.getElementById("dash-to")?.value;
+
+  const output =
+    document.getElementById("dash-conversion-result");
+
+  if (!output) return;
 
   if (!Number.isFinite(amount) || amount < 0) {
     output.textContent = "Enter a valid amount.";
@@ -1226,7 +1260,9 @@ function dashboardConvert() {
 
   output.textContent = result
     ? amount.toLocaleString() + " " + from + " ≈ " +
-      result.value.toLocaleString(undefined, {maximumFractionDigits: 4}) +
+      result.value.toLocaleString(undefined, {
+        maximumFractionDigits: 4
+      }) +
       " " + to
     : "No community rate is available for this pair yet.";
 }
@@ -1236,16 +1272,46 @@ function dashboardConvert() {
 ========================================= */
 
 const viewTitles = {
-  overview: ["Welcome to BRIDGE!", "Your account overview"],
-  profile: ["My Profile", "Manage your personal information"],
-  send: ["Send Money", "Prepare a transfer request"],
-  receive: ["Receive Money", "Prepare a receive request"],
-  exchange: ["Exchange", "Calculate currency values"],
-  p2p: ["P2P Marketplace", "Explore community exchange reports"],
-  usdt: ["USDT Wallet", "Manage USDT transaction requests"],
-  payments: ["Payment Methods", "Manage your saved methods"],
-  history: ["Transaction History", "Review your local activity"],
-  settings: ["Settings", "Manage your account"]
+  overview: [
+    "Welcome to BRIDGE!",
+    "Your account overview"
+  ],
+  profile: [
+    "My Profile",
+    "Manage your personal information"
+  ],
+  send: [
+    "Send Money",
+    "Prepare a transfer request"
+  ],
+  receive: [
+    "Receive Money",
+    "Prepare a receive request"
+  ],
+  exchange: [
+    "Exchange",
+    "Calculate currency values"
+  ],
+  p2p: [
+    "P2P Marketplace",
+    "Explore community exchange reports"
+  ],
+  usdt: [
+    "USDT Wallet",
+    "Manage USDT transaction requests"
+  ],
+  payments: [
+    "Payment Methods",
+    "Manage your saved methods"
+  ],
+  history: [
+    "Transaction History",
+    "Review your local activity"
+  ],
+  settings: [
+    "Settings",
+    "Manage your account"
+  ]
 };
 
 function openView(name) {
@@ -1259,48 +1325,90 @@ function openView(name) {
 
   view.classList.add("active");
 
-  document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a => {
-    a.classList.toggle("active", a.dataset.view === name);
+  document.querySelectorAll(
+    ".dashboard-sidebar a[data-view]"
+  ).forEach(a => {
+    a.classList.toggle(
+      "active",
+      a.dataset.view === name
+    );
   });
 
-  const accountToggle = document.getElementById("account-menu-toggle");
-  const accountSubmenu = document.getElementById("account-submenu");
+  const accountToggle =
+    document.getElementById("account-menu-toggle");
 
-  if (name === "profile" || name === "settings") {
+  const accountSubmenu =
+    document.getElementById("account-submenu");
+
+  if (
+    (name === "profile" || name === "settings") &&
+    accountToggle &&
+    accountSubmenu
+  ) {
     accountToggle.classList.add("open");
     accountSubmenu.classList.add("open");
   }
 
-  document.getElementById("dashboard-title").textContent = viewTitles[name][0];
-  document.getElementById("dashboard-subtitle").textContent = viewTitles[name][1];
+  const title =
+    document.getElementById("dashboard-title");
 
-  if (name === "profile") loadProfile();
-  if (name === "p2p") showP2P();
-  if (name === "payments") showPaymentMethods();
-  if (name === "history") showHistory();
+  const subtitle =
+    document.getElementById("dashboard-subtitle");
 
- if (name === "usdt") {
-  showUsdtHistory();
-  showOwnBridgeEmail();
-  loadBridgeWalletStatus();
+  if (title) {
+    title.textContent = viewTitles[name][0];
+  }
+
+  if (subtitle) {
+    subtitle.textContent = viewTitles[name][1];
+  }
+
+  if (name === "profile") {
+    loadProfile();
+  }
+
+  if (name === "p2p") {
+    showP2P();
+  }
+
+  if (name === "payments") {
+    showPaymentMethods();
+  }
+
+  if (name === "history") {
+    showHistory();
+  }
+
+  if (name === "usdt") {
+    showUsdtHistory();
+    showOwnBridgeEmail();
+    loadBridgeWalletStatus();
+  }
 }
-}
 
-document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a => {
-  a.addEventListener("click", function(e) {
-    e.preventDefault();
+document.querySelectorAll(
+  ".dashboard-sidebar a[data-view]"
+).forEach(link => {
+  link.addEventListener("click", function(event) {
+    event.preventDefault();
     openView(this.dataset.view);
   });
 });
 
-const accountToggle = document.getElementById("account-menu-toggle");
-const accountSubmenu = document.getElementById("account-submenu");
+const accountToggle =
+  document.getElementById("account-menu-toggle");
 
-accountToggle.addEventListener("click", function(e) {
-  e.preventDefault();
-  accountToggle.classList.toggle("open");
-  accountSubmenu.classList.toggle("open");
-});
+const accountSubmenu =
+  document.getElementById("account-submenu");
+
+if (accountToggle && accountSubmenu) {
+  accountToggle.addEventListener("click", function(event) {
+    event.preventDefault();
+
+    accountToggle.classList.toggle("open");
+    accountSubmenu.classList.toggle("open");
+  });
+}
 
 /* =========================================
    PROFILE
@@ -1309,48 +1417,82 @@ accountToggle.addEventListener("click", function(e) {
 function loadProfile() {
   if (!currentUser) return;
 
-  document.getElementById("profile-email").value = currentUser.email || "";
-  document.getElementById("profile-name").value =
-    currentUser.user_metadata?.full_name || "";
-  document.getElementById("profile-phone").value =
-    currentUser.user_metadata?.phone_number || "";
+  const email =
+    document.getElementById("profile-email");
+
+  const name =
+    document.getElementById("profile-name");
+
+  const phone =
+    document.getElementById("profile-phone");
+
+  if (email) {
+    email.value = currentUser.email || "";
+  }
+
+  if (name) {
+    name.value =
+      currentUser.user_metadata?.full_name || "";
+  }
+
+  if (phone) {
+    phone.value =
+      currentUser.user_metadata?.phone_number || "";
+  }
 }
 
 async function saveProfile() {
   if (!currentUser) return;
 
-  const name = document.getElementById("profile-name").value.trim();
-  const phone = document.getElementById("profile-phone").value.trim();
-  const message = document.getElementById("profile-message");
+  const name =
+    document.getElementById("profile-name")?.value.trim();
+
+  const phone =
+    document.getElementById("profile-phone")?.value.trim();
+
+  const message =
+    document.getElementById("profile-message");
+
+  if (!message) return;
 
   if (!name) {
-    message.textContent = "Please enter your full name.";
+    message.textContent =
+      "Please enter your full name.";
     return;
   }
 
   try {
-    const {data, error} = await supabaseClient.auth.updateUser({
-      data: {
-        full_name: name,
-        phone_number: phone
-      }
-    });
+    const { data, error } =
+      await supabaseClient.auth.updateUser({
+        data: {
+          full_name: name,
+          phone_number: phone || ""
+        }
+      });
 
     if (error) {
-      message.textContent = "Could not save profile: " + error.message;
+      message.textContent =
+        "Could not save profile: " + error.message;
       return;
     }
 
     currentUser = data.user || currentUser;
 
-    document.getElementById("welcome-name").textContent =
-      "Welcome, " + name + ".";
+    const welcome =
+      document.getElementById("welcome-name");
 
-    message.textContent = "Your profile has been updated.";
+    if (welcome) {
+      welcome.textContent = "Welcome, " + name + ".";
+    }
+
+    message.textContent =
+      "Your profile has been updated.";
 
   } catch (error) {
     console.error("Profile update:", error);
-    message.textContent = "An unexpected error occurred.";
+
+    message.textContent =
+      "An unexpected error occurred.";
   }
 }
 
@@ -1371,15 +1513,35 @@ function addHistory(item) {
 }
 
 function prepareSend() {
-  const recipient = document.getElementById("send-recipient").value.trim();
-  const country = document.getElementById("send-country").value.trim();
-  const amount = Number(document.getElementById("send-amount").value);
-  const currency = document.getElementById("send-currency").value;
-  const note = document.getElementById("send-note").value.trim();
-  const output = document.getElementById("send-message");
+  const recipient =
+    document.getElementById("send-recipient")?.value.trim();
 
-  if (!recipient || !country || !Number.isFinite(amount) || amount <= 0) {
-    output.textContent = "Please enter recipient, country and a valid amount.";
+  const country =
+    document.getElementById("send-country")?.value.trim();
+
+  const amount = Number(
+    document.getElementById("send-amount")?.value
+  );
+
+  const currency =
+    document.getElementById("send-currency")?.value;
+
+  const note =
+    document.getElementById("send-note")?.value.trim();
+
+  const output =
+    document.getElementById("send-message");
+
+  if (!output) return;
+
+  if (
+    !recipient ||
+    !country ||
+    !Number.isFinite(amount) ||
+    amount <= 0
+  ) {
+    output.textContent =
+      "Please enter recipient, country and a valid amount.";
     return;
   }
 
@@ -1393,8 +1555,8 @@ function prepareSend() {
     status: "Draft — not sent"
   });
 
-  output.innerHTML =
-    '<div class="result">Transfer request prepared and saved in your browser. No money has been sent.</div>';
+  output.textContent =
+    "Transfer request prepared and saved in your browser. No money has been sent.";
 
   document.getElementById("send-recipient").value = "";
   document.getElementById("send-country").value = "";
@@ -1403,14 +1565,27 @@ function prepareSend() {
 }
 
 function prepareReceive() {
-  const sender = document.getElementById("receive-sender").value.trim();
-  const amount = Number(document.getElementById("receive-amount").value);
-  const currency = document.getElementById("receive-currency").value;
-  const note = document.getElementById("receive-note").value.trim();
-  const output = document.getElementById("receive-message");
+  const sender =
+    document.getElementById("receive-sender")?.value.trim();
+
+  const amount = Number(
+    document.getElementById("receive-amount")?.value
+  );
+
+  const currency =
+    document.getElementById("receive-currency")?.value;
+
+  const note =
+    document.getElementById("receive-note")?.value.trim();
+
+  const output =
+    document.getElementById("receive-message");
+
+  if (!output) return;
 
   if (!sender || !Number.isFinite(amount) || amount <= 0) {
-    output.textContent = "Please enter sender name and a valid amount.";
+    output.textContent =
+      "Please enter sender name and a valid amount.";
     return;
   }
 
@@ -1423,8 +1598,8 @@ function prepareReceive() {
     status: "Request draft — no money received"
   });
 
-  output.innerHTML =
-    '<div class="result">Receive request saved in your browser. No money has been received.</div>';
+  output.textContent =
+    "Receive request saved in your browser. No money has been received.";
 
   document.getElementById("receive-sender").value = "";
   document.getElementById("receive-amount").value = "";
@@ -1436,12 +1611,21 @@ function prepareReceive() {
 ========================================= */
 
 function showP2P() {
-  const area = document.getElementById("p2p-results");
-  const from = document.getElementById("p2p-from").value;
-  const to = document.getElementById("p2p-to").value;
+  const area =
+    document.getElementById("p2p-results");
+
+  if (!area) return;
+
+  const from =
+    document.getElementById("p2p-from")?.value || "";
+
+  const to =
+    document.getElementById("p2p-to")?.value || "";
 
   const filtered = reports.filter(
-    x => (!from || x.from === from) && (!to || x.to === to)
+    x =>
+      (!from || x.from === from) &&
+      (!to || x.to === to)
   );
 
   area.innerHTML = "";
@@ -1459,10 +1643,12 @@ function showP2P() {
     div.textContent =
       item.from + " → " + item.to +
       " | Rate: " + Number(item.rate).toLocaleString() +
-      " | " + (item.type === "completed"
+      " | " +
+      (item.type === "completed"
         ? "Completed exchange reported"
         : "Seller/customer quote") +
-      " | " + new Date(item.date).toLocaleDateString();
+      " | " +
+      new Date(item.date).toLocaleDateString();
 
     area.appendChild(div);
   });
@@ -1473,7 +1659,11 @@ function showP2P() {
 ========================================= */
 
 function showPaymentMethods() {
-  const area = document.getElementById("payment-list");
+  const area =
+    document.getElementById("payment-list");
+
+  if (!area) return;
+
   const methods = loadUserData("payments");
 
   area.innerHTML = "";
@@ -1489,15 +1679,21 @@ function showPaymentMethods() {
     div.className = "data-item";
 
     const title = document.createElement("strong");
-    title.textContent = method.type + " — " + method.provider;
+
+    title.textContent =
+      method.type + " — " + method.provider;
 
     const detail = document.createElement("p");
     detail.textContent = method.reference;
 
     const remove = document.createElement("button");
+
     remove.className = "small-danger";
     remove.textContent = "Remove";
-    remove.onclick = () => removePaymentMethod(method.id);
+
+    remove.addEventListener("click", () => {
+      removePaymentMethod(method.id);
+    });
 
     div.append(title, detail, remove);
     area.appendChild(div);
@@ -1505,13 +1701,23 @@ function showPaymentMethods() {
 }
 
 function addPaymentMethod() {
-  const type = document.getElementById("payment-type").value;
-  const provider = document.getElementById("payment-provider").value.trim();
-  const reference = document.getElementById("payment-reference").value.trim();
-  const message = document.getElementById("payment-message");
+  const type =
+    document.getElementById("payment-type")?.value;
+
+  const provider =
+    document.getElementById("payment-provider")?.value.trim();
+
+  const reference =
+    document.getElementById("payment-reference")?.value.trim();
+
+  const message =
+    document.getElementById("payment-message");
+
+  if (!message) return;
 
   if (!provider || !reference) {
-    message.textContent = "Please complete the provider and account reference.";
+    message.textContent =
+      "Please complete the provider and account reference.";
     return;
   }
 
@@ -1529,16 +1735,18 @@ function addPaymentMethod() {
   document.getElementById("payment-provider").value = "";
   document.getElementById("payment-reference").value = "";
 
-  message.textContent = "Payment method saved in this browser.";
+  message.textContent =
+    "Payment method saved in this browser.";
+
   showPaymentMethods();
 }
 
 function removePaymentMethod(id) {
-  saveUserData(
-    "payments",
-    loadUserData("payments").filter(x => x.id !== id)
+  const methods = loadUserData("payments").filter(
+    x => x.id !== id
   );
 
+  saveUserData("payments", methods);
   showPaymentMethods();
 }
 
@@ -1547,7 +1755,11 @@ function removePaymentMethod(id) {
 ========================================= */
 
 function showHistory() {
-  const area = document.getElementById("history-list");
+  const area =
+    document.getElementById("history-list");
+
+  if (!area) return;
+
   const history = loadUserData("history");
 
   area.innerHTML = "";
@@ -1563,37 +1775,56 @@ function showHistory() {
     div.className = "data-item";
 
     const heading = document.createElement("strong");
-    heading.textContent = item.type;
+    heading.textContent = item.type || "Transaction";
 
     const details = document.createElement("p");
+
     details.textContent =
-      (item.amount || "") + " " +
+      (item.amount ?? "") + " " +
       (item.currency || "") + " | " +
       (item.recipient || item.sender || item.email || "") +
-      " | " + item.status;
+      " | " + (item.status || "");
 
     const when = document.createElement("small");
     when.className = "muted";
-    when.textContent = new Date(item.date).toLocaleString();
+
+    when.textContent = item.date
+      ? new Date(item.date).toLocaleString()
+      : "";
 
     div.append(heading, details, when);
     area.appendChild(div);
   });
 }
 
+/* NEXT PART CONTINUES HERE — DO NOT CLOSE SCRIPT */
+
 /* =========================================
    USDT REQUESTS
 ========================================= */
 
 function prepareUsdtSend() {
-  const address = document.getElementById("usdt-send-address").value.trim();
-  const network = document.getElementById("usdt-send-network").value;
-  const amount = Number(document.getElementById("usdt-send-amount").value);
-  const note = document.getElementById("usdt-send-note").value.trim();
-  const output = document.getElementById("usdt-send-message");
+  const address =
+    document.getElementById("usdt-send-address")?.value.trim();
+
+  const network =
+    document.getElementById("usdt-send-network")?.value;
+
+  const amount = Number(
+    document.getElementById("usdt-send-amount")?.value
+  );
+
+  const note =
+    document.getElementById("usdt-send-note")?.value.trim();
+
+  const output =
+    document.getElementById("usdt-send-message");
+
+  if (!output) return;
 
   if (!address || !Number.isFinite(amount) || amount <= 0) {
-    output.textContent = "Enter a wallet address and a valid USDT amount.";
+    output.textContent =
+      "Enter a wallet address and a valid USDT amount.";
     return;
   }
 
@@ -1612,8 +1843,8 @@ function prepareUsdtSend() {
 
   saveUserData("usdt", records);
 
-  output.innerHTML =
-    '<div class="result">USDT send request saved. No blockchain transaction has been made.</div>';
+  output.textContent =
+    "USDT send request saved. No blockchain transaction has been made.";
 
   document.getElementById("usdt-send-address").value = "";
   document.getElementById("usdt-send-amount").value = "";
@@ -1623,13 +1854,24 @@ function prepareUsdtSend() {
 }
 
 function prepareUsdtReceive() {
-  const network = document.getElementById("usdt-receive-network").value;
-  const sender = document.getElementById("usdt-sender-name").value.trim();
-  const amount = Number(document.getElementById("usdt-receive-amount").value);
-  const output = document.getElementById("usdt-receive-message");
+  const network =
+    document.getElementById("usdt-receive-network")?.value;
+
+  const sender =
+    document.getElementById("usdt-sender-name")?.value.trim();
+
+  const amount = Number(
+    document.getElementById("usdt-receive-amount")?.value
+  );
+
+  const output =
+    document.getElementById("usdt-receive-message");
+
+  if (!output) return;
 
   if (!Number.isFinite(amount) || amount <= 0) {
-    output.textContent = "Enter a valid expected USDT amount.";
+    output.textContent =
+      "Enter a valid expected USDT amount.";
     return;
   }
 
@@ -1647,8 +1889,8 @@ function prepareUsdtReceive() {
 
   saveUserData("usdt", records);
 
-  output.innerHTML =
-    '<div class="result">USDT receive request saved. No USDT has been received and no wallet address has been created.</div>';
+  output.textContent =
+    "USDT receive request saved. No USDT has been received.";
 
   document.getElementById("usdt-sender-name").value = "";
   document.getElementById("usdt-receive-amount").value = "";
@@ -1661,8 +1903,13 @@ function prepareUsdtReceive() {
 ========================================= */
 
 function showReceiveNetworkInfo() {
-  const network = document.getElementById("usdt-receive-network").value;
-  const area = document.getElementById("receive-network-info");
+  const network =
+    document.getElementById("usdt-receive-network")?.value;
+
+  const area =
+    document.getElementById("receive-network-info");
+
+  if (!area || !network) return;
 
   const names = {
     TRC20: "TRON (TRC20)",
@@ -1690,34 +1937,46 @@ function showReceiveNetworkInfo() {
 ========================================= */
 
 function prepareBridgeEmailTransfer() {
-  const email = document.getElementById("bridge-usdt-recipient")
-    .value.trim().toLowerCase();
+  const email =
+    document.getElementById("bridge-usdt-recipient")
+      ?.value.trim().toLowerCase();
 
   const amount = Number(
-    document.getElementById("bridge-usdt-amount").value
+    document.getElementById("bridge-usdt-amount")?.value
   );
 
-  const note = document.getElementById("bridge-usdt-note").value.trim();
-  const output = document.getElementById("bridge-usdt-send-message");
-  const ownEmail = (currentUser?.email || "").toLowerCase();
+  const note =
+    document.getElementById("bridge-usdt-note")?.value.trim();
+
+  const output =
+    document.getElementById("bridge-usdt-send-message");
+
+  const ownEmail =
+    (currentUser?.email || "").toLowerCase();
+
+  if (!output) return;
 
   if (!currentUser) {
-    output.textContent = "Please log in to your BRIDGE account first.";
+    output.textContent =
+      "Please log in to your BRIDGE account first.";
     return;
   }
 
-  if (!email || !email.includes("@")) {
-    output.textContent = "Enter a valid recipient email address.";
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    output.textContent =
+      "Enter a valid recipient email address.";
     return;
   }
 
   if (email === ownEmail) {
-    output.textContent = "You cannot send a transfer to your own email.";
+    output.textContent =
+      "You cannot send a transfer to your own email.";
     return;
   }
 
   if (!Number.isFinite(amount) || amount <= 0) {
-    output.textContent = "Enter a valid USDT amount.";
+    output.textContent =
+      "Enter a valid USDT amount.";
     return;
   }
 
@@ -1744,8 +2003,8 @@ function prepareBridgeEmailTransfer() {
     status: "Draft — not sent; planned commission 0 USDT"
   });
 
-  output.innerHTML =
-    '<div class="result">Your BRIDGE email transfer draft has been saved. Planned commission: 0 USDT. No USDT has been transferred and the recipient has not been verified.</div>';
+  output.textContent =
+    "Your BRIDGE email transfer draft has been saved. Planned commission: 0 USDT. No USDT has been transferred and the recipient has not been verified.";
 
   document.getElementById("bridge-usdt-recipient").value = "";
   document.getElementById("bridge-usdt-amount").value = "";
@@ -1755,7 +2014,8 @@ function prepareBridgeEmailTransfer() {
 }
 
 function showOwnBridgeEmail() {
-  const field = document.getElementById("bridge-own-email");
+  const field =
+    document.getElementById("bridge-own-email");
 
   if (field) {
     field.value = currentUser?.email || "";
@@ -1764,29 +2024,47 @@ function showOwnBridgeEmail() {
 
 async function copyBridgeEmail() {
   const email = currentUser?.email;
-  const message = document.getElementById("bridge-email-message");
+
+  const message =
+    document.getElementById("bridge-email-message");
+
+  const field =
+    document.getElementById("bridge-own-email");
+
+  if (!message) return;
 
   if (!email) {
     message.textContent = "Please log in first.";
     return;
   }
 
-  if (navigator.clipboard && navigator.clipboard.writeText) {
+  if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(email);
-      message.textContent = "Your BRIDGE email has been copied.";
+
+      message.textContent =
+        "Your BRIDGE email has been copied.";
+
     } catch (error) {
       message.textContent =
         "Copy was not available. You can select and copy the email manually.";
     }
   } else {
-    document.getElementById("bridge-own-email").select();
-    message.textContent = "Select and copy your email manually.";
+    if (field) {
+      field.select();
+    }
+
+    message.textContent =
+      "Select and copy your email manually.";
   }
 }
 
 function showUsdtHistory() {
-  const area = document.getElementById("usdt-history-list");
+  const area =
+    document.getElementById("usdt-history-list");
+
+  if (!area) return;
+
   const records = loadUserData("usdt");
 
   area.innerHTML = "";
@@ -1802,35 +2080,45 @@ function showUsdtHistory() {
     div.className = "data-item";
 
     const title = document.createElement("strong");
-    title.textContent = item.type + " — " + item.amount + " USDT";
+
+    title.textContent =
+      (item.type || "USDT request") +
+      " — " + item.amount + " USDT";
 
     const details = document.createElement("p");
 
     details.textContent =
-      (item.network ? "Network: " + item.network : "BRIDGE email transfer") +
-      (item.address ? " | Wallet: " + item.address : "") +
-      (item.sender ? " | Sender: " + item.sender : "") +
-      (item.email ? " | Recipient: " + item.email : "");
+      (item.network
+        ? "Network: " + item.network
+        : "BRIDGE email transfer") +
+      (item.address
+        ? " | Wallet: " + item.address
+        : "") +
+      (item.sender
+        ? " | Sender: " + item.sender
+        : "") +
+      (item.email
+        ? " | Recipient: " + item.email
+        : "");
 
-    const fee = document.createElement("p");
+    div.append(title, details);
 
     if (item.type === "BRIDGE Email Transfer") {
+      const fee = document.createElement("p");
       fee.textContent = "Planned commission: 0 USDT";
+      div.appendChild(fee);
     }
 
     const status = document.createElement("span");
     status.className = "status";
-    status.textContent = item.status;
+    status.textContent = item.status || "Pending";
 
     const date = document.createElement("p");
     date.className = "muted";
-    date.textContent = new Date(item.date).toLocaleString();
 
-    div.append(title, details);
-
-    if (fee.textContent) {
-      div.appendChild(fee);
-    }
+    date.textContent = item.date
+      ? new Date(item.date).toLocaleString()
+      : "";
 
     div.append(status, date);
     area.appendChild(div);
@@ -1842,9 +2130,16 @@ function showUsdtHistory() {
 ========================================= */
 
 async function changePassword() {
-  const password = document.getElementById("new-password").value;
-  const confirm = document.getElementById("confirm-new-password").value;
-  const message = document.getElementById("settings-message");
+  const password =
+    document.getElementById("new-password")?.value || "";
+
+  const confirmPassword =
+    document.getElementById("confirm-new-password")?.value || "";
+
+  const message =
+    document.getElementById("settings-message");
+
+  if (!message) return;
 
   if (!currentUser) {
     message.textContent = "Please log in first.";
@@ -1852,31 +2147,40 @@ async function changePassword() {
   }
 
   if (password.length < 8) {
-    message.textContent = "Password must contain at least 8 characters.";
+    message.textContent =
+      "Password must contain at least 8 characters.";
     return;
   }
 
-  if (password !== confirm) {
-    message.textContent = "Passwords do not match.";
+  if (password !== confirmPassword) {
+    message.textContent =
+      "Passwords do not match.";
     return;
   }
 
   try {
-    const {error} = await supabaseClient.auth.updateUser({password});
+    const { error } =
+      await supabaseClient.auth.updateUser({
+        password
+      });
 
     if (error) {
-      message.textContent = "Password update failed: " + error.message;
+      message.textContent =
+        "Password update failed: " + error.message;
       return;
     }
 
-    message.textContent = "Password updated successfully.";
+    message.textContent =
+      "Password updated successfully.";
 
     document.getElementById("new-password").value = "";
     document.getElementById("confirm-new-password").value = "";
 
   } catch (error) {
     console.error("Password update:", error);
-    message.textContent = "An unexpected error occurred.";
+
+    message.textContent =
+      "An unexpected error occurred.";
   }
 }
 
@@ -1885,66 +2189,87 @@ async function changePassword() {
 ========================================= */
 
 async function signUp() {
-  const fullName = document.getElementById("signup-name").value.trim();
-  const email = document.getElementById("signup-email").value.trim();
-  const password = document.getElementById("signup-password").value;
-  const confirmPassword =
-    document.getElementById("signup-password-confirm").value;
+  const fullName =
+    document.getElementById("signup-name")?.value.trim();
 
-  const message = document.getElementById("auth-message");
+  const email =
+    document.getElementById("signup-email")?.value.trim();
+
+  const password =
+    document.getElementById("signup-password")?.value || "";
+
+  const confirmPassword =
+    document.getElementById("signup-password-confirm")?.value || "";
+
+  const message =
+    document.getElementById("auth-message");
+
+  if (!message) return;
+
+  const rawPhone =
+    phoneInput?.value.trim() || "";
 
   if (
     !fullName ||
     !email ||
     !password ||
     !confirmPassword ||
-    !phoneInput.value.trim()
+    !rawPhone
   ) {
-    message.textContent = "Please fill in all fields.";
+    message.textContent =
+      "Please fill in all fields.";
     return;
   }
 
   if (password.length < 8) {
-    message.textContent = "Password must contain at least 8 characters.";
+    message.textContent =
+      "Password must contain at least 8 characters.";
     return;
   }
 
   if (password !== confirmPassword) {
-    message.textContent = "Passwords do not match.";
+    message.textContent =
+      "Passwords do not match.";
     return;
   }
 
   try {
-    let fullPhone = phoneInput.value.trim();
+    let fullPhone = rawPhone;
 
     if (iti) {
       try {
         await iti.promise;
 
         if (!iti.isValidNumber()) {
-          message.textContent = "Please enter a valid phone number.";
+          message.textContent =
+            "Please enter a valid phone number.";
           return;
         }
 
         fullPhone = iti.getNumber();
 
       } catch (phoneError) {
-        console.warn("Phone utilities unavailable:", phoneError);
+        console.warn(
+          "Phone utilities unavailable:",
+          phoneError
+        );
       }
     }
 
-    message.textContent = "Creating your BRIDGE account...";
+    message.textContent =
+      "Creating your BRIDGE account...";
 
-    const {error} = await supabaseClient.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          phone_number: fullPhone
+    const { error } =
+      await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            phone_number: fullPhone
+          }
         }
-      }
-    });
+      });
 
     message.textContent = error
       ? error.message
@@ -1952,7 +2277,9 @@ async function signUp() {
 
   } catch (error) {
     console.error("Registration error:", error);
-    message.textContent = "Registration failed. Please try again.";
+
+    message.textContent =
+      "Registration failed. Please try again.";
   }
 }
 
@@ -1961,35 +2288,48 @@ async function signUp() {
 ========================================= */
 
 async function logIn() {
-  const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
-  const message = document.getElementById("auth-message");
+  const email =
+    document.getElementById("login-email")?.value.trim();
+
+  const password =
+    document.getElementById("login-password")?.value || "";
+
+  const message =
+    document.getElementById("auth-message");
+
+  if (!message) return;
 
   if (!email || !password) {
-    message.textContent = "Enter your email and password.";
+    message.textContent =
+      "Enter your email and password.";
     return;
   }
 
   try {
-    message.textContent = "Signing in to BRIDGE...";
+    message.textContent =
+      "Signing in to BRIDGE...";
 
-    const {error} = await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
+    const { error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
     if (error) {
       message.textContent = error.message;
       return;
     }
 
-    message.textContent = "Login successful!";
+    message.textContent =
+      "Login successful!";
 
     await checkUser();
 
   } catch (error) {
     console.error("Login error:", error);
-    message.textContent = "Login failed. Please try again.";
+
+    message.textContent =
+      "Login failed. Please try again.";
   }
 }
 
@@ -1998,21 +2338,29 @@ async function logIn() {
 ========================================= */
 
 async function forgotPassword() {
-  const message = document.getElementById("auth-message");
+  const message =
+    document.getElementById("auth-message");
+
+  if (!message) return;
 
   const email =
-    document.getElementById("login-email").value.trim() ||
-    document.getElementById("signup-email").value.trim();
+    document.getElementById("login-email")?.value.trim() ||
+    document.getElementById("signup-email")?.value.trim();
 
   if (!email) {
-    message.textContent = "Please enter your email first.";
+    message.textContent =
+      "Please enter your email first.";
     return;
   }
 
   try {
-    const {error} = await supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin
-    });
+    const { error } =
+      await supabaseClient.auth.resetPasswordForEmail(
+        email,
+        {
+          redirectTo: window.location.origin
+        }
+      );
 
     message.textContent = error
       ? error.message
@@ -2020,7 +2368,9 @@ async function forgotPassword() {
 
   } catch (error) {
     console.error("Password reset error:", error);
-    message.textContent = "Could not send the password reset email.";
+
+    message.textContent =
+      "Could not send the password reset email.";
   }
 }
 
@@ -2030,10 +2380,17 @@ async function forgotPassword() {
 
 async function logOut() {
   try {
-    const {error} = await supabaseClient.auth.signOut();
+    const { error } =
+      await supabaseClient.auth.signOut();
 
     if (error) {
-      document.getElementById("auth-message").textContent = error.message;
+      const message =
+        document.getElementById("auth-message");
+
+      if (message) {
+        message.textContent = error.message;
+      }
+
       return;
     }
 
@@ -2049,8 +2406,14 @@ async function logOut() {
 
   } catch (error) {
     console.error("Logout error:", error);
-    document.getElementById("auth-message").textContent =
-      "Logout failed. Please try again.";
+
+    const message =
+      document.getElementById("auth-message");
+
+    if (message) {
+      message.textContent =
+        "Logout failed. Please try again.";
+    }
   }
 }
 
@@ -2064,46 +2427,94 @@ async function checkUser() {
   checkingSession = true;
 
   try {
-    const {data, error} = await supabaseClient.auth.getSession();
+    const { data, error } =
+      await supabaseClient.auth.getSession();
 
     if (error) {
       console.error("Session error:", error);
       return;
     }
 
-    if (data.session) {
-      currentUser = data.session.user;
+    const session = data?.session;
 
-      document.getElementById("user-email").textContent =
-        currentUser.email || "";
+    const account =
+      document.getElementById("user-account");
 
-      const name = currentUser.user_metadata?.full_name || "";
+    const authSection =
+      document.getElementById("auth-section");
 
-      document.getElementById("welcome-name").textContent =
-        name
+    const headerActions =
+      document.getElementById("header-actions");
+
+    const heroActions =
+      document.getElementById("hero-actions");
+
+    if (session) {
+      currentUser = session.user;
+
+      const userEmail =
+        document.getElementById("user-email");
+
+      const welcomeName =
+        document.getElementById("welcome-name");
+
+      if (userEmail) {
+        userEmail.textContent =
+          currentUser.email || "";
+      }
+
+      const name =
+        currentUser.user_metadata?.full_name || "";
+
+      if (welcomeName) {
+        welcomeName.textContent = name
           ? "Welcome, " + name + "."
           : "Welcome to your personal account.";
+      }
 
-      document.getElementById("user-account").style.display = "flex";
-      document.getElementById("auth-section").style.display = "none";
-      document.getElementById("header-actions").style.display = "none";
-      document.getElementById("hero-actions").style.display = "none";
+      if (account) {
+        account.style.display = "flex";
+      }
+
+      if (authSection) {
+        authSection.style.display = "none";
+      }
+
+      if (headerActions) {
+        headerActions.style.display = "none";
+      }
+
+      if (heroActions) {
+        heroActions.style.display = "none";
+      }
 
       showOwnBridgeEmail();
       openView("overview");
 
-      await verifyBridgeSession(data.session);
+      await verifyBridgeSession(session);
 
     } else {
       currentUser = null;
       bridgeSessionVerified = false;
 
-      document.getElementById("user-account").style.display = "none";
-      document.getElementById("auth-section").style.display = "block";
-      document.getElementById("header-actions").style.display = "flex";
-      document.getElementById("hero-actions").style.display = "flex";
+      if (account) {
+        account.style.display = "none";
+      }
 
-      const status = document.getElementById("backend-auth-status");
+      if (authSection) {
+        authSection.style.display = "block";
+      }
+
+      if (headerActions) {
+        headerActions.style.display = "flex";
+      }
+
+      if (heroActions) {
+        heroActions.style.display = "flex";
+      }
+
+      const status =
+        document.getElementById("backend-auth-status");
 
       if (status) {
         status.textContent =
@@ -2123,25 +2534,52 @@ async function checkUser() {
    AUTH STATE LISTENER
 ========================================= */
 
-supabaseClient.auth.onAuthStateChange((_event, session) => {
-  currentUser = session?.user || null;
+supabaseClient.auth.onAuthStateChange(
+  (_event, session) => {
+    currentUser = session?.user || null;
 
-  setTimeout(() => {
-    checkUser();
-  }, 0);
-});
+    setTimeout(() => {
+      checkUser();
+    }, 0);
+  }
+);
 
 /* =========================================
    INITIALIZE BRIDGE
 ========================================= */
 
 showRates();
+
 checkUser();
-// Make BRIDGE functions accessible to HTML onclick handlers
-window.signUp = signUp;
-window.logIn = logIn;
-window.forgotPassword = forgotPassword;
-window.logOut = logOut;
+
+/* =========================================
+   MAKE FUNCTIONS AVAILABLE TO HTML
+========================================= */
+
+Object.assign(window, {
+  signUp,
+  logIn,
+  forgotPassword,
+  logOut,
+  openView,
+  submitRate,
+  convert,
+  dashboardConvert,
+  saveProfile,
+  prepareSend,
+  prepareReceive,
+  showP2P,
+  addPaymentMethod,
+  changePassword,
+  prepareUsdtSend,
+  prepareUsdtReceive,
+  showReceiveNetworkInfo,
+  prepareBridgeEmailTransfer,
+  copyBridgeEmail,
+  generateBridgeWallet,
+  loadBridgeWalletStatus
+});
+
 </script>
 </body>
 </html>
