@@ -468,29 +468,6 @@ nav a{font-size:12px}
     Creating a request does not mean USDT has been received.
   </div>
 </div>
-    <div id="bridge-wallet-address" style="display:none;">
-      <strong>Your BRIDGE wallet address:</strong>
-      <p id="bridge-wallet-address-value"></p>
-    </div>
-
-    <button
-      type="button"
-      id="generate-bridge-wallet-btn"
-      onclick="generateBridgeWallet()">
-      Generate BSC Testnet Wallet
-    </button>
-  </div>
-
-  <p class="muted">
-    Testnet only. Do not send real USDT to this address.
-  </p>
-</div>
-    <label>Sender name (optional)</label><input id="usdt-sender-name" placeholder="Sender name">
-    <label>Expected amount (USDT)</label><input id="usdt-receive-amount" type="number" min="0" step="0.01" placeholder="Expected amount">
-    <button class="btn btn-green" onclick="prepareUsdtReceive()">Create Receive Request</button>
-    <div id="usdt-receive-message"></div>
-    <div class="warning">A receive request is not a deposit address. Never send funds until BRIDGE provides a verified address from its wallet provider.</div>
-   </div>
 
    <div class="card">
     <h2>Send USDT Request</h2>
