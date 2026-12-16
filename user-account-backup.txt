@@ -1,0 +1,6 @@
+<section class="card auth-card" id="user-account" style="display:none">
+ <h2>My BRIDGE Account</h2>
+ <p>Welcome to BRIDGE!</p>
+ <p id="user-email"></p>
+ <button class="btn btn-blue" onclick="logOut()">Logout</button>
+</section>

@@ -412,18 +412,79 @@ nav a{font-size:12px}
    </div>
 
    <div class="card">
-    <h2>Receive USDT — External Wallet</h2>
-    <p class="muted">Choose the network you expect the sender to use. Only use the same network on both sides.</p>
-    <label>Receiving network</label>
-    <select id="usdt-receive-network" onchange="showReceiveNetworkInfo()">
-     <option value="TRC20">TRON (TRC20)</option>
-     <option value="ERC20">Ethereum (ERC20)</option>
-     <option value="BEP20">BNB Smart Chain (BEP20)</option>
-    </select>
-    <div id="receive-network-info" class="network-box">
-     <h3>TRON (TRC20)</h3>
-     <div class="address-placeholder">Wallet not connected. A verified receiving address will appear here after secure wallet integration. Do not send USDT yet.</div>
+  <h2>Receive USDT — BRIDGE Wallet</h2>
+
+  <p class="muted">
+    Generate your secure BRIDGE BSC Testnet wallet.
+  </p>
+
+  <label>Receiving network</label>
+  <select id="usdt-receive-network">
+    <option value="BSC_TESTNET">BNB Smart Chain Testnet (BEP20)</option>
+  </select>
+
+  <div id="receive-network-info" class="network-box">
+    <h3>BNB Smart Chain Testnet</h3>
+
+    <div id="bridge-wallet-status" class="address-placeholder">
+      Log in to check your BRIDGE wallet.
     </div>
+
+    <div id="bridge-wallet-address" style="display:none;">
+      <strong>Your BRIDGE wallet address:</strong>
+      <p id="bridge-wallet-address-value"></p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-green"
+      id="generate-bridge-wallet-btn"
+      onclick="generateBridgeWallet()">
+      Generate BSC Testnet Wallet
+    </button>
+  </div>
+
+  <p class="warning">
+    TESTNET ONLY. Do not send real USDT to this address.
+  </p>
+
+  <hr style="margin:22px 0;border:0;border-top:1px solid #e5ebf2;">
+
+  <h3>Prepare a USDT Receive Request</h3>
+
+  <label>Sender name (optional)</label>
+  <input id="usdt-sender-name" placeholder="Sender name">
+
+  <label>Expected amount (USDT)</label>
+  <input id="usdt-receive-amount" type="number" min="0" step="0.01" placeholder="Expected amount">
+
+  <button class="btn btn-green" onclick="prepareUsdtReceive()">
+    Create Receive Request
+  </button>
+
+  <div id="usdt-receive-message"></div>
+
+  <div class="warning">
+    Creating a request does not mean USDT has been received.
+  </div>
+</div>
+    <div id="bridge-wallet-address" style="display:none;">
+      <strong>Your BRIDGE wallet address:</strong>
+      <p id="bridge-wallet-address-value"></p>
+    </div>
+
+    <button
+      type="button"
+      id="generate-bridge-wallet-btn"
+      onclick="generateBridgeWallet()">
+      Generate BSC Testnet Wallet
+    </button>
+  </div>
+
+  <p class="muted">
+    Testnet only. Do not send real USDT to this address.
+  </p>
+</div>
     <label>Sender name (optional)</label><input id="usdt-sender-name" placeholder="Sender name">
     <label>Expected amount (USDT)</label><input id="usdt-receive-amount" type="number" min="0" step="0.01" placeholder="Expected amount">
     <button class="btn btn-green" onclick="prepareUsdtReceive()">Create Receive Request</button>
@@ -528,6 +589,7 @@ nav a{font-size:12px}
  <small>Informational prototype — money transfers and exchanges are not yet executed.</small>
 </footer>
 
+
 <script>
 "use strict";
 
@@ -568,6 +630,336 @@ try {
 /* =========================================
    USER AND STORAGE
 ========================================= */
+
+let currentUser = null;
+let bridgeSessionVerified = false;
+let checkingSession = false;
+let walletRequestInProgress = false;
+
+let reports = [];
+
+try {
+  const savedReports = JSON.parse(localStorage.getItem("bridgeRates") || "[]");
+  reports = Array.isArray(savedReports) ? savedReports : [];
+} catch (error) {
+  reports = [];
+}
+
+function saveReports() {
+  localStorage.setItem("bridgeRates", JSON.stringify(reports));
+}
+
+function getUserKey() {
+  return currentUser ? currentUser.id : "guest";
+}
+
+function userStorageKey(type) {
+  return "bridge_" + type + "_" + getUserKey();
+}
+
+function loadUserData(type) {
+  try {
+    const data = JSON.parse(localStorage.getItem(userStorageKey(type)) || "[]");
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveUserData(type, data) {
+  localStorage.setItem(userStorageKey(type), JSON.stringify(data));
+}
+
+/* =========================================
+   CLOUDFLARE WORKER AUTHENTICATION
+========================================= */
+
+async function verifyBridgeSession(session) {
+  const status = document.getElementById("backend-auth-status");
+
+  bridgeSessionVerified = false;
+
+  if (status) {
+    status.textContent = "Checking BRIDGE security...";
+  }
+
+  if (!session || !session.access_token || !session.user) {
+    if (status) {
+      status.textContent = "Please sign in to verify your BRIDGE session.";
+    }
+    return false;
+  }
+
+  try {
+    const response = await fetch(BRIDGE_WORKER_URL + "/auth-check", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const result = await response.json();
+
+    if (
+      !response.ok ||
+      result.authenticated !== true ||
+      result.userId !== session.user.id
+    ) {
+      if (status) {
+        status.textContent =
+          "BRIDGE could not verify this session. Please sign in again.";
+      }
+      return false;
+    }
+
+    bridgeSessionVerified = true;
+
+    if (status) {
+      status.textContent = "BRIDGE security verification successful.";
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error("BRIDGE authentication check failed:", error);
+
+    if (status) {
+      status.textContent =
+        "Could not reach BRIDGE security server. Please try again.";
+    }
+
+    return false;
+  }
+}
+
+/* =========================================
+   BRIDGE WALLET — SESSION TOKEN
+========================================= */
+
+async function getBridgeAccessToken() {
+  if (!currentUser || !bridgeSessionVerified) {
+    throw new Error("Your BRIDGE session is not verified. Please sign in again.");
+  }
+
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const session = data?.session;
+
+  if (
+    !session?.access_token ||
+    session.user?.id !== currentUser.id
+  ) {
+    bridgeSessionVerified = false;
+    throw new Error("Your login session has expired. Please sign in again.");
+  }
+
+  return session.access_token;
+}
+
+/* =========================================
+   BRIDGE WALLET — STATUS
+========================================= */
+
+async function loadBridgeWalletStatus() {
+  const statusBox = document.getElementById("bridge-wallet-status");
+  const addressBox = document.getElementById("bridge-wallet-address");
+  const addressValue = document.getElementById("bridge-wallet-address-value");
+  const button = document.getElementById("generate-bridge-wallet-btn");
+
+  if (!statusBox || !addressBox || !addressValue) return;
+
+  addressBox.style.display = "none";
+  addressValue.textContent = "";
+
+  if (!currentUser || !bridgeSessionVerified) {
+    statusBox.textContent =
+      "Please log in and complete BRIDGE security verification first.";
+
+    if (button) button.disabled = true;
+    return;
+  }
+
+  if (button) button.disabled = true;
+  statusBox.textContent = "Checking your BRIDGE wallet...";
+
+  try {
+    const token = await getBridgeAccessToken();
+
+    const response = await fetch(BRIDGE_WORKER_URL + "/wallet/status", {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || result.message || "Could not load wallet status.");
+    }
+
+    const walletAddress =
+      result.walletAddress ||
+      result.wallet_address ||
+      result.address ||
+      "";
+
+    const walletStatus = String(result.status || "pending").toLowerCase();
+
+    if (walletAddress && walletStatus === "active") {
+      statusBox.textContent =
+        "Your BRIDGE BSC Testnet wallet is active.";
+
+      addressValue.textContent = walletAddress;
+      addressBox.style.display = "block";
+
+      if (button) {
+        button.textContent = "Wallet Already Generated";
+        button.disabled = true;
+      }
+
+    } else if (walletStatus === "failed") {
+      statusBox.textContent =
+        "Wallet generation previously failed. Check the wallet record before trying again.";
+
+      if (button) {
+        button.textContent = "Check Wallet Before Retry";
+        button.disabled = false;
+      }
+
+    } else {
+      statusBox.textContent =
+        "No active wallet address is available yet. You can generate your BSC Testnet wallet.";
+
+      if (button) {
+  button.textContent = "Generate BSC Testnet Wallet";
+  button.disabled = false;
+  button.onclick = generateBridgeWallet;
+}
+    }
+
+  } catch (error) {
+    console.error("Wallet status error:", error);
+    statusBox.textContent = error.message ||
+      "Could not check wallet status. Please try again later.";
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Check Wallet Status";
+    }
+  }
+}
+
+/* =========================================
+   BRIDGE WALLET — GENERATE
+========================================= */
+
+async function generateBridgeWallet() {
+  const button = document.getElementById("generate-bridge-wallet-btn");
+  const statusBox = document.getElementById("bridge-wallet-status");
+
+  if (walletRequestInProgress) return;
+
+  if (!currentUser || !bridgeSessionVerified) {
+    statusBox.textContent =
+      "Please log in and verify your BRIDGE session first.";
+    return;
+  }
+
+  const confirmed = window.confirm(
+    "Generate your BRIDGE BSC Testnet wallet? This action should only be started once. Continue?"
+  );
+
+  if (!confirmed) return;
+
+  walletRequestInProgress = true;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Generating wallet...";
+  }
+
+  statusBox.textContent =
+    "Generating your secure BSC Testnet wallet. Please do not close this page.";
+
+  try {
+    const token = await getBridgeAccessToken();
+
+    const response = await fetch(BRIDGE_WORKER_URL + "/wallet/generate", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.success !== true) {
+      throw new Error(
+        result.error ||
+        result.message ||
+        "Wallet generation was not confirmed by BRIDGE."
+      );
+    }
+
+    const walletAddress =
+      result.walletAddress ||
+      result.wallet_address ||
+      result.address ||
+      "";
+
+    if (!walletAddress) {
+      throw new Error(
+        "The server did not return a wallet address. Check wallet status before trying again."
+      );
+    }
+
+    statusBox.textContent =
+      "Your BRIDGE BSC Testnet wallet was generated successfully.";
+
+    document.getElementById("bridge-wallet-address-value").textContent =
+      walletAddress;
+
+    document.getElementById("bridge-wallet-address").style.display = "block";
+
+    if (button) {
+      button.textContent = "Wallet Generated";
+      button.disabled = true;
+    }
+
+  } catch (error) {
+    console.error("Wallet generation error:", error);
+
+    statusBox.textContent =
+      "Wallet generation was not confirmed: " + error.message +
+      " Check wallet status before attempting another generation.";
+
+    if (button) {
+      button.textContent = "Check Wallet Status";
+      button.disabled = false;
+      button.onclick = loadBridgeWalletStatus;
+    }
+
+    /*
+      IMPORTANT:
+      Do not automatically retry wallet generation after an error.
+      First check /wallet/status and the Supabase wallet record.
+    */
+
+  } finally {
+    walletRequestInProgress = false;
+  }
+}
+</script>
+</body>
+</html>
+
 
 let currentUser = null;
 let bridgeSessionVerified = false;
@@ -887,11 +1279,11 @@ function openView(name) {
   if (name === "payments") showPaymentMethods();
   if (name === "history") showHistory();
 
-  if (name === "usdt") {
-    showUsdtHistory();
-    showReceiveNetworkInfo();
-    showOwnBridgeEmail();
-  }
+ if (name === "usdt") {
+  showUsdtHistory();
+  showOwnBridgeEmail();
+  loadBridgeWalletStatus();
+}
 }
 
 document.querySelectorAll(".dashboard-sidebar a[data-view]").forEach(a => {
