@@ -2137,7 +2137,11 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
 
 showRates();
 checkUser();
-
+// Make BRIDGE functions accessible to HTML onclick handlers
+window.signUp = signUp;
+window.logIn = logIn;
+window.forgotPassword = forgotPassword;
+window.logOut = logOut;
 </script>
 </body>
 </html>
