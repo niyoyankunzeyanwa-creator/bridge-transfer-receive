@@ -853,14 +853,14 @@ async function loadBridgeWalletStatus() {
     }
 
     const walletAddress =
-      result.walletAddress ||
-      result.wallet_address ||
-      result.address ||
-      "";
+  result.wallet?.address ||
+  result.walletAddress ||
+  result.wallet_address ||
+  result.address ||
+  "";
 
-    const walletStatus =
-      String(result.status || "pending").toLowerCase();
-
+const walletStatus =
+  String(result.wallet?.status || result.status || "pending").toLowerCase();
     if (walletAddress && walletStatus === "active") {
       statusBox.textContent =
         "Your BRIDGE BSC Testnet wallet is active.";
