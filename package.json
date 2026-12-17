@@ -3,7 +3,8 @@
     "@tatumio/wallet-sdk": "^0.8.0"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0"
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build"
   },
   "devDependencies": {
     "vite": "^8.4.2"

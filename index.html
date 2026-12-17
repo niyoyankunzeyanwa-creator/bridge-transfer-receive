@@ -65,7 +65,38 @@ input:focus,select:focus,textarea:focus{outline:2px solid #b4e5db;border-color:v
 .auth-divider{border-top:1px solid #e5ebf2;margin:25px 0}
 .link-button{background:none;color:var(--green);border:0;padding:10px 0;text-decoration:underline;cursor:pointer}
 #auth-message{margin-top:15px;line-height:1.6;overflow-wrap:anywhere}
-.user-dashboard{display:flex;align-items:stretch;width:100%;min-height:650px;background:#f4f7fb;border-radius:16px;overflow:hidden;margin:30px 0;color:#183153}
+.user-dashboard{
+  display:flex;
+  align-items:stretch;
+  width:100%;
+  min-height:650px;
+  background:#f4f7fb;
+  border-radius:16px;
+  overflow:hidden;
+  margin:30px 0;
+  color:#183153;
+}
+
+.dashboard-sidebar{
+  width:250px;
+  min-width:250px;
+  flex:0 0 250px;
+}
+
+.dashboard-main{
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+}
+
+.dashboard-view{
+  display:none !important;
+  width:100%;
+}
+
+.dashboard-view.active{
+  display:block !important;
+}
 .dashboard-sidebar{width:250px;min-width:250px;flex-shrink:0;background:#102a50;padding:25px 15px;display:flex;flex-direction:column;gap:7px}
 .dashboard-sidebar h2{color:white;font-size:25px;margin-bottom:18px}
 .sidebar-label{color:#9db5d1;font-size:12px;margin:12px 0 5px}
@@ -113,7 +144,22 @@ footer{background:var(--navy);color:white;padding:35px 6%;margin-top:40px;text-a
 footer small{color:#c7d8e9}
 @media(max-width:850px){.hero{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}nav{gap:12px}}
 @media(max-width:700px){
-.user-dashboard{overflow-x:auto;overflow-y:hidden}
+.user-dashboard{
+  overflow:hidden;
+  align-items:stretch;
+}
+
+.dashboard-sidebar{
+  flex:0 0 165px;
+  width:165px;
+  min-width:165px;
+}
+
+.dashboard-main{
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+}
 .dashboard-sidebar{width:165px;min-width:165px;flex:0 0 165px;padding:20px 9px;gap:7px}
 .dashboard-sidebar h2{font-size:19px;margin-bottom:12px}
 .sidebar-label{font-size:10px}
@@ -401,137 +447,185 @@ nav a{font-size:12px}
    </div>
   </div>
 
-  <div class="dashboard-view" id="view-usdt">
-   <div class="view-heading"><h2>USDT Wallet</h2><p class="muted">Send and receive USDT requests and BRIDGE user transfers.</p></div>
 
-   <div class="usdt-highlight">
+<div class="dashboard-view" id="view-usdt">
+
+  <div class="view-heading">
+    <h2>USDT Wallet</h2>
+    <p class="muted">Send and receive USDT requests and BRIDGE user transfers.</p>
+  </div>
+
+  <div class="usdt-highlight">
     <h2>₮ Tether USDT</h2>
     <p>BRIDGE USDT transaction centre</p>
-    <p><strong>Wallet balance:</strong> Not connected to a blockchain wallet.</p>
+   <p>
+  <strong>Wallet balance:</strong>
+  <span id="usdt-wallet-balance">Loading...</span>
+</p>
     <p>BRIDGE-to-BRIDGE email transfers have a 0 USDT fee in the planned service.</p>
-   </div>
+  </div>
 
-   <div class="card">
-  <h2>Receive USDT — BRIDGE Wallet</h2>
+  <!-- RECEIVE USDT -->
+  <div class="card">
+    <h2>Receive USDT — BRIDGE Wallet</h2>
 
-  <p class="muted">
-    Generate your secure BRIDGE BSC Testnet wallet.
-  </p>
+    <p class="muted">
+      Generate your BRIDGE BSC Testnet wallet.
+    </p>
 
-  <label>Receiving network</label>
-  <select id="usdt-receive-network">
-    <option value="BSC_TESTNET">BNB Smart Chain Testnet (BEP20)</option>
-  </select>
+    <label>Receiving network</label>
+    <select id="usdt-receive-network">
+      <option value="BSC_TESTNET">BNB Smart Chain Testnet (BEP20)</option>
+    </select>
 
-  <div id="receive-network-info" class="network-box">
-    <h3>BNB Smart Chain Testnet</h3>
+    <div id="receive-network-info" class="network-box">
+      <h3>BNB Smart Chain Testnet</h3>
 
-    <div id="bridge-wallet-status" class="address-placeholder">
-      Log in to check your BRIDGE wallet.
+      <div id="bridge-wallet-status" class="address-placeholder">
+        Log in to check your BRIDGE wallet.
+      </div>
+
+      <div id="bridge-wallet-address" style="display:none;">
+        <strong>Your BRIDGE wallet address:</strong>
+        <p id="bridge-wallet-address-value"></p>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-green"
+        id="generate-bridge-wallet-btn"
+        onclick="generateBridgeWallet()">
+        Generate BSC Testnet Wallet
+      </button>
     </div>
 
-    <div id="bridge-wallet-address" style="display:none;">
-      <strong>Your BRIDGE wallet address:</strong>
-      <p id="bridge-wallet-address-value"></p>
-    </div>
+    <p class="warning">
+      TESTNET ONLY. Do not send real USDT to this address.
+    </p>
 
-    <button
-      type="button"
-      class="btn btn-green"
-      id="generate-bridge-wallet-btn"
-      onclick="generateBridgeWallet()">
-      Generate BSC Testnet Wallet
+    <hr style="margin:22px 0;border:0;border-top:1px solid #e5ebf2;">
+
+    <h3>Prepare a USDT Receive Request</h3>
+
+    <label>Sender name (optional)</label>
+    <input id="usdt-sender-name" placeholder="Sender name">
+
+    <label>Expected amount (USDT)</label>
+    <input
+      id="usdt-receive-amount"
+      type="number"
+      min="0"
+      step="0.01"
+      placeholder="Expected amount">
+
+    <button class="btn btn-green" onclick="prepareUsdtReceive()">
+      Create Receive Request
     </button>
-  </div>
 
-  <p class="warning">
-    TESTNET ONLY. Do not send real USDT to this address.
-  </p>
-
-  <hr style="margin:22px 0;border:0;border-top:1px solid #e5ebf2;">
-
-  <h3>Prepare a USDT Receive Request</h3>
-
-  <label>Sender name (optional)</label>
-  <input id="usdt-sender-name" placeholder="Sender name">
-
-  <label>Expected amount (USDT)</label>
-  <input id="usdt-receive-amount" type="number" min="0" step="0.01" placeholder="Expected amount">
-
-  <button class="btn btn-green" onclick="prepareUsdtReceive()">
-    Create Receive Request
-  </button>
-
-  <div id="usdt-receive-message"></div>
-
-  <div class="warning">
-    Creating a request does not mean USDT has been received.
-  </div>
-</div>
-    <div id="bridge-wallet-address" style="display:none;">
-      <strong>Your BRIDGE wallet address:</strong>
-      <p id="bridge-wallet-address-value"></p>
-    </div>
-
-    <button
-      type="button"
-      id="generate-bridge-wallet-btn"
-      onclick="generateBridgeWallet()">
-      Generate BSC Testnet Wallet
-    </button>
-  </div>
-
-  <p class="muted">
-    Testnet only. Do not send real USDT to this address.
-  </p>
-</div>
-    <label>Sender name (optional)</label><input id="usdt-sender-name" placeholder="Sender name">
-    <label>Expected amount (USDT)</label><input id="usdt-receive-amount" type="number" min="0" step="0.01" placeholder="Expected amount">
-    <button class="btn btn-green" onclick="prepareUsdtReceive()">Create Receive Request</button>
     <div id="usdt-receive-message"></div>
-    <div class="warning">A receive request is not a deposit address. Never send funds until BRIDGE provides a verified address from its wallet provider.</div>
-   </div>
 
-   <div class="card">
+    <div class="warning">
+      Creating a request does not mean USDT has been received.
+    </div>
+  </div>
+
+  <!-- SEND USDT -->
+  <div class="card">
     <h2>Send USDT Request</h2>
-    <label>Recipient wallet address</label><input id="usdt-send-address" placeholder="Enter recipient wallet address">
+
+    <label>Recipient wallet address</label>
+    <input id="usdt-send-address" placeholder="Enter recipient wallet address">
+
     <label>Network</label>
-    <select id="usdt-send-network"><option value="TRC20">TRON (TRC20)</option><option value="ERC20">Ethereum (ERC20)</option><option value="BEP20">BNB Smart Chain (BEP20)</option></select>
-    <label>Amount (USDT)</label><input id="usdt-send-amount" type="number" min="0" step="0.01" placeholder="Amount in USDT">
-    <label>Note (optional)</label><textarea id="usdt-send-note" placeholder="Transaction note"></textarea>
-    <button class="btn btn-green" onclick="prepareUsdtSend()">Prepare USDT Send Request</button>
+    <select id="usdt-send-network">
+      <option value="TRC20">TRON (TRC20)</option>
+      <option value="ERC20">Ethereum (ERC20)</option>
+      <option value="BEP20">BNB Smart Chain (BEP20)</option>
+    </select>
+
+    <label>Amount (USDT)</label>
+    <input id="usdt-send-amount" type="number" min="0" step="0.01" placeholder="Amount in USDT">
+
+    <label>Note (optional)</label>
+    <textarea id="usdt-send-note" placeholder="Transaction note"></textarea>
+
+    <button class="btn btn-green" onclick="prepareUsdtSend()">
+      Prepare USDT Send Request
+    </button>
+
     <div id="usdt-send-message"></div>
-    <div class="warning">This only creates a draft. It does not connect to a wallet or broadcast a blockchain transaction.</div>
-   </div>
 
-   <div class="card">
+    <div class="warning">
+      This only creates a draft. It does not connect to a wallet or broadcast a blockchain transaction.
+    </div>
+  </div>
+
+  <!-- BRIDGE EMAIL TRANSFER -->
+  <div class="card">
     <h2>BRIDGE User — Send USDT by Email</h2>
-    <p class="muted">Send request to another registered BRIDGE user using their account email.</p>
-    <label>Recipient BRIDGE email</label><input type="email" id="bridge-usdt-recipient" placeholder="recipient@example.com">
-    <label>Amount (USDT)</label><input type="number" id="bridge-usdt-amount" min="0.01" step="0.01" placeholder="Amount in USDT">
-    <label>Message (optional)</label><textarea id="bridge-usdt-note" placeholder="Optional message"></textarea>
-    <div class="result">BRIDGE-to-BRIDGE planned commission: 0 USDT.</div>
-    <button class="btn btn-green" onclick="prepareBridgeEmailTransfer()">Prepare BRIDGE Email Transfer</button>
-    <div id="bridge-usdt-send-message"></div>
-    <div class="warning">This saves a transfer draft only. It does not verify the recipient or transfer real USDT. A secure backend is required to complete transfers between registered users.</div>
-   </div>
 
-   <div class="card">
+    <p class="muted">
+      Send request to another registered BRIDGE user using their account email.
+    </p>
+
+    <label>Recipient BRIDGE email</label>
+    <input type="email" id="bridge-usdt-recipient" placeholder="recipient@example.com">
+
+    <label>Amount (USDT)</label>
+    <input type="number" id="bridge-usdt-amount" min="0.01" step="0.01" placeholder="Amount in USDT">
+
+    <label>Message (optional)</label>
+    <textarea id="bridge-usdt-note" placeholder="Optional message"></textarea>
+
+    <div class="result">
+      BRIDGE-to-BRIDGE planned commission: 0 USDT.
+    </div>
+
+    <button class="btn btn-green" onclick="prepareBridgeEmailTransfer()">
+      Prepare BRIDGE Email Transfer
+    </button>
+
+    <div id="bridge-usdt-send-message"></div>
+
+    <div class="warning">
+      This saves a transfer draft only. It does not verify the recipient or transfer real USDT. A secure backend is required to complete transfers between registered users.
+    </div>
+  </div>
+
+  <!-- RECEIVE FROM BRIDGE USER -->
+  <div class="card">
     <h2>Receive from a BRIDGE User</h2>
-    <p class="muted">Share the email address registered on your BRIDGE account with the sender.</p>
+
+    <p class="muted">
+      Share the email address registered on your BRIDGE account with the sender.
+    </p>
+
     <label>Your BRIDGE account email</label>
     <input id="bridge-own-email" type="email" readonly placeholder="Login to view your email">
-    <button class="btn btn-blue" onclick="copyBridgeEmail()">Copy My BRIDGE Email</button>
-    <p id="bridge-email-message" class="muted"></p>
-    <div class="warning">Only share your registered email. Never share your password, verification code or wallet recovery phrase.</div>
-   </div>
 
-   <div class="card">
-    <h2>USDT Transaction Records</h2>
-    <div id="usdt-history-list" class="data-list"></div>
-    <div class="warning">Records created here are stored in this browser and are not blockchain-confirmed transactions.</div>
-   </div>
+    <button class="btn btn-blue" onclick="copyBridgeEmail()">
+      Copy My BRIDGE Email
+    </button>
+
+    <p id="bridge-email-message" class="muted"></p>
+
+    <div class="warning">
+      Only share your registered email. Never share your password, verification code or wallet recovery phrase.
+    </div>
   </div>
+
+  <!-- USDT HISTORY -->
+  <div class="card">
+    <h2>USDT Transaction Records</h2>
+
+    <div id="usdt-history-list" class="data-list"></div>
+
+    <div class="warning">
+      Records created here are stored in this browser and are not blockchain-confirmed transactions.
+    </div>
+  </div>
+
+</div>
 
   <div class="dashboard-view" id="view-payments">
    <div class="view-heading"><h2>Payment Methods</h2><p class="muted">Save payment method labels for your own reference.</p></div>
@@ -801,7 +895,59 @@ async function getBridgeAccessToken() {
 
   return session.access_token;
 }
+/* =========================================
+   BRIDGE USDT WALLET BALANCE
+========================================= */
 
+async function loadBridgeUsdtBalance() {
+  const balanceBox =
+    document.getElementById("usdt-wallet-balance");
+
+  if (!balanceBox) return;
+
+  if (!currentUser || !bridgeSessionVerified) {
+    balanceBox.textContent = "Please log in first.";
+    return;
+  }
+
+  balanceBox.textContent = "Loading USDT balance...";
+
+  try {
+    const token = await getBridgeAccessToken();
+
+    const response = await fetch(
+      BRIDGE_WORKER_URL + "/wallet/balance",
+      {
+        method: "GET",
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || result.success !== true) {
+      throw new Error(
+        result.error || "Could not load USDT balance."
+      );
+    }
+
+    if (!result.connected) {
+      balanceBox.textContent = "0 USDT — No active wallet";
+      return;
+    }
+
+    balanceBox.textContent =
+      result.balance + " USDT (BSC Testnet)";
+
+  } catch (error) {
+    console.error("USDT balance error:", error);
+
+    balanceBox.textContent =
+      error.message || "Unable to load USDT balance.";
+  }
+}
 /* =========================================
    BRIDGE WALLET — STATUS
 ========================================= */
@@ -875,14 +1021,16 @@ async function loadBridgeWalletStatus() {
       );
     }
 
-    const walletAddress =
-      result.walletAddress ||
-      result.wallet_address ||
-      result.address ||
-      "";
 
-    const walletStatus =
-      String(result.status || "pending").toLowerCase();
+const walletAddress =
+  result.wallet?.address ||
+  result.walletAddress ||
+  result.wallet_address ||
+  result.address ||
+  "";
+
+const walletStatus =
+  String(result.wallet?.status || result.status || "pending").toLowerCase();
 
     if (walletAddress && walletStatus === "active") {
       statusBox.textContent =
@@ -932,6 +1080,9 @@ async function loadBridgeWalletStatus() {
     }
   }
 }
+/* =====================================
+   BRIDGE USDT WALLET BALANCE
+===================================== */
 
 /* =========================================
    BRIDGE WALLET — GENERATE
@@ -1053,7 +1204,7 @@ async function generateBridgeWallet() {
       button.onclick = loadBridgeWalletStatus;
     }
 
-    
+
   } finally {
     walletRequestInProgress = false;
   }
@@ -1379,11 +1530,12 @@ function openView(name) {
     showHistory();
   }
 
-  if (name === "usdt") {
-    showUsdtHistory();
-    showOwnBridgeEmail();
-    loadBridgeWalletStatus();
-  }
+if (name === "usdt") {
+  showUsdtHistory();
+  showOwnBridgeEmail();
+  loadBridgeWalletStatus();
+  loadBridgeUsdtBalance();
+}
 }
 
 document.querySelectorAll(
