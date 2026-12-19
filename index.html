@@ -411,23 +411,23 @@ nav a{font-size:12px}
   <strong>Wallet balance:</strong>
   <span id="usdt-wallet-balance">Loading...</span>
 </p>
-    <p>BRIDGE-to-BRIDGE email transfers have a 0 USDT fee in the planned service.</p>
-   </div>
+<p>BRIDGE-to-BRIDGE email transfers have a 0 USDT fee in the planned service.</p>
+</div>
 
-   <div class="card">
+<div class="card">
   <h2>Receive USDT — BRIDGE Wallet</h2>
 
   <p class="muted">
-    Generate your secure BRIDGE BSC Testnet wallet.
+    Generate your secure BRIDGE BSC Mainnet wallet.
   </p>
 
   <label>Receiving network</label>
   <select id="usdt-receive-network">
-    <option value="BSC_TESTNET">BNB Smart Chain Testnet (BEP20)</option>
+    <option value="BSC_MAINNET">BNB Smart Chain Mainnet (BEP20)</option>
   </select>
 
   <div id="receive-network-info" class="network-box">
-    <h3>BNB Smart Chain Testnet</h3>
+    <h3>BNB Smart Chain Mainnet</h3>
 
     <div id="bridge-wallet-status" class="address-placeholder">
       Log in to check your BRIDGE wallet.
@@ -443,12 +443,12 @@ nav a{font-size:12px}
       class="btn btn-green"
       id="generate-bridge-wallet-btn"
       onclick="generateBridgeWallet()">
-      Generate BSC Testnet Wallet
+      Generate BSC Mainnet Wallet
     </button>
   </div>
 
   <p class="warning">
-    TESTNET ONLY. Do not send real USDT to this address.
+    MAINNET — BEP20. Only send compatible USDT on BNB Smart Chain to this address. BNB is required for network gas fees.
   </p>
 
   <hr style="margin:22px 0;border:0;border-top:1px solid #e5ebf2;">
@@ -825,7 +825,9 @@ async function loadBridgeUsdtBalance() {
     }
 
     balanceBox.textContent =
-      result.balance + " USDT (BSC Testnet)";
+  result.balance + " USDT (BSC Mainnet)" +
+  " | " +
+  (result.gasToken?.balance || "0") + " BNB (Gas)";
 
   } catch (error) {
     console.error("USDT balance error:", error);
@@ -918,7 +920,7 @@ const walletStatus =
   String(result.wallet?.status || result.status || "pending").toLowerCase();
     if (walletAddress && walletStatus === "active") {
       statusBox.textContent =
-        "Your BRIDGE BSC Testnet wallet is active.";
+        "Your BRIDGE BSC Mainnet wallet is active.";
 
       addressValue.textContent = walletAddress;
       addressBox.style.display = "block";
@@ -941,10 +943,10 @@ const walletStatus =
 
     } else {
       statusBox.textContent =
-        "No active wallet address is available yet. You can generate your BSC Testnet wallet.";
+        "No active wallet address is available yet. You can generate your BSC Mainnet wallet.";
 
       if (button) {
-        button.textContent = "Generate BSC Testnet Wallet";
+        button.textContent = "Generate BSC Mainnet Wallet";
         button.disabled = false;
         button.onclick = generateBridgeWallet;
       }
@@ -998,7 +1000,7 @@ async function generateBridgeWallet() {
   }
 
   const confirmed = window.confirm(
-    "Generate your BRIDGE BSC Testnet wallet? This action should only be started once. Continue?"
+    "Generate your BRIDGE BSC Mainnet wallet? This action should only be started once. Continue?"
   );
 
   if (!confirmed) {
@@ -1013,7 +1015,7 @@ async function generateBridgeWallet() {
   }
 
   statusBox.textContent =
-    "Generating your secure BSC Testnet wallet. Please do not close this page.";
+    "Generating your secure BSC Mainnet wallet. Please do not close this page.";
 
   try {
     const token = await getBridgeAccessToken();
@@ -1060,7 +1062,7 @@ async function generateBridgeWallet() {
     }
 
     statusBox.textContent =
-      "Your BRIDGE BSC Testnet wallet was generated successfully.";
+      "Your BRIDGE BSC Mainnet wallet was generated successfully.";
 
     addressValue.textContent = walletAddress;
     addressBox.style.display = "block";
