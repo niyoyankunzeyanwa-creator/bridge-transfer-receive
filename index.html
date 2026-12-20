@@ -492,7 +492,7 @@ nav a{font-size:12px}
 <div id="usdt-send-message"></div>
 
 <div class="warning">
-  USDT withdrawals use BNB Smart Chain (BEP20). Network gas is paid separately in BNB. Withdrawals are temporarily disabled while final security checks are completed.
+  USDT withdrawals use BNB Smart Chain (BEP20). Network gas is paid separately in BNB. USDT withdrawals are available on BNB Smart Chain (BEP20). Confirm the destination address and amount carefully. Network gas is paid separately in BNB.
 </div>
 
    <div class="card">
@@ -1869,7 +1869,7 @@ async function prepareUsdtSend() {
   if (!output) return;
 
   // IMPORTANT: Keep withdrawals disabled until backend verification.
-  const withdrawalsEnabled = false;
+  const withdrawalsEnabled = true;
 
   if (!withdrawalsEnabled) {
     output.textContent =
@@ -1929,7 +1929,10 @@ async function prepareUsdtSend() {
 
     const result = await response.json();
 
-    if (response.status === 202 || result.pending === true) {
+    if (
+  response.status === 202 ||
+  (result.pending === true && !result.transactionHash)
+) {
       output.textContent =
         "Withdrawal status is uncertain. DO NOT RETRY. Contact BRIDGE support for verification. " +
         (result.referenceId
