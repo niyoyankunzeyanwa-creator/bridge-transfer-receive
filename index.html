@@ -476,7 +476,9 @@ nav a{font-size:12px}
     <h2>Send USDT Request</h2>
     <label>Recipient wallet address</label><input id="usdt-send-address" placeholder="Enter recipient wallet address">
     <label>Network</label>
-    <select id="usdt-send-network"><option value="TRC20">TRON (TRC20)</option><option value="ERC20">Ethereum (ERC20)</option><option value="BEP20">BNB Smart Chain (BEP20)</option></select>
+    <select id="usdt-send-network">
+  <option value="BEP20">BNB Smart Chain (BEP20) — Mainnet</option>
+</select>
     <label>Amount (USDT)</label><input id="usdt-send-amount" type="number" min="0" step="0.01" placeholder="Amount in USDT">
     <label>Note (optional)</label><textarea id="usdt-send-note" placeholder="Transaction note"></textarea>
     <button class="btn btn-green" onclick="prepareUsdtSend()">Prepare USDT Send Request</button>
@@ -1838,16 +1840,16 @@ function showHistory() {
    USDT REQUESTS
 ========================================= */
 
-function prepareUsdtSend() {
+
+async function prepareUsdtSend() {
   const address =
     document.getElementById("usdt-send-address")?.value.trim();
 
   const network =
     document.getElementById("usdt-send-network")?.value;
 
-  const amount = Number(
-    document.getElementById("usdt-send-amount")?.value
-  );
+  const amount =
+    document.getElementById("usdt-send-amount")?.value.trim();
 
   const note =
     document.getElementById("usdt-send-note")?.value.trim();
@@ -1857,37 +1859,120 @@ function prepareUsdtSend() {
 
   if (!output) return;
 
-  if (!address || !Number.isFinite(amount) || amount <= 0) {
+  // IMPORTANT: Keep withdrawals disabled until backend verification.
+  const withdrawalsEnabled = false;
+
+  if (!withdrawalsEnabled) {
     output.textContent =
-      "Enter a wallet address and a valid USDT amount.";
+      "Live USDT withdrawals are temporarily disabled while BRIDGE completes security checks. No transaction has been made.";
     return;
   }
 
-  const records = loadUserData("usdt");
+  if (
+    !address ||
+    !/^0x[a-fA-F0-9]{40}$/.test(address) ||
+    network !== "BEP20" ||
+    !/^(?:\d+)(?:\.\d{1,18})?$/.test(amount) ||
+    Number(amount) <= 0
+  ) {
+    output.textContent =
+      "Enter a valid BSC BEP20 address and a valid USDT amount.";
+    return;
+  }
 
-  records.unshift({
-    id: Date.now(),
-    type: "Send USDT",
-    address,
-    network,
-    amount,
-    note,
-    status: "Draft — not broadcast",
-    date: new Date().toISOString()
-  });
+  const confirmed = window.confirm(
+    "Confirm USDT withdrawal:\n\n" +
+    "Destination: " + address + "\n" +
+    "Amount: " + amount + " USDT\n" +
+    "Network: BSC Mainnet (BEP20)\n" +
+    "BRIDGE commission: 0 USDT\n" +
+    "Network gas: paid separately in BNB\n\n" +
+    "Blockchain transactions cannot be reversed. Continue?"
+  );
 
-  saveUserData("usdt", records);
+  if (!confirmed) {
+    output.textContent = "Withdrawal cancelled. No transaction was made.";
+    return;
+  }
 
-  output.textContent =
-    "USDT send request saved. No blockchain transaction has been made.";
+  output.textContent = "Verifying BRIDGE session...";
 
-  document.getElementById("usdt-send-address").value = "";
-  document.getElementById("usdt-send-amount").value = "";
-  document.getElementById("usdt-send-note").value = "";
+  try {
+    const accessToken = await getBridgeAccessToken();
 
-  showUsdtHistory();
+    output.textContent =
+      "Submitting withdrawal request. Please do not close this page.";
+
+    const response = await fetch(
+      `${BRIDGE_WORKER_URL}/wallet/withdraw`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${accessToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          destination: address,
+          amount: amount
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (response.status === 202 || result.pending === true) {
+      output.textContent =
+        "Withdrawal status is uncertain. DO NOT RETRY. Contact BRIDGE support for verification. " +
+        (result.referenceId
+          ? "Reference: " + result.referenceId
+          : "");
+
+      return;
+    }
+
+    if (
+      !response.ok ||
+      result.success !== true ||
+      !result.transactionHash
+    ) {
+      output.textContent =
+        result.error || "Withdrawal request failed. No success was confirmed.";
+      return;
+    }
+
+    const records = loadUserData("usdt");
+
+    records.unshift({
+      id: Date.now(),
+      type: "USDT Withdrawal",
+      address,
+      network: "BEP20",
+      amount: amount,
+      note,
+      transactionHash: result.transactionHash,
+      referenceId: result.referenceId,
+      status: "Submitted — awaiting blockchain confirmation",
+      date: new Date().toISOString()
+    });
+
+    saveUserData("usdt", records);
+
+    output.textContent =
+      "Withdrawal submitted, but NOT YET CONFIRMED. Transaction hash: " +
+      result.transactionHash;
+
+    document.getElementById("usdt-send-address").value = "";
+    document.getElementById("usdt-send-amount").value = "";
+    document.getElementById("usdt-send-note").value = "";
+
+    showUsdtHistory();
+    loadBridgeUsdtBalance();
+
+  } catch (error) {
+    output.textContent =
+      "The request outcome could not be verified. DO NOT RETRY until BRIDGE checks whether it was submitted.";
+  }
 }
-
 function prepareUsdtReceive() {
   const network =
     document.getElementById("usdt-receive-network")?.value;
