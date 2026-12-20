@@ -479,12 +479,21 @@ nav a{font-size:12px}
     <select id="usdt-send-network">
   <option value="BEP20">BNB Smart Chain (BEP20) — Mainnet</option>
 </select>
-    <label>Amount (USDT)</label><input id="usdt-send-amount" type="number" min="0" step="0.01" placeholder="Amount in USDT">
-    <label>Note (optional)</label><textarea id="usdt-send-note" placeholder="Transaction note"></textarea>
-    <button class="btn btn-green" onclick="prepareUsdtSend()">Prepare USDT Send Request</button>
-    <div id="usdt-send-message"></div>
-    <div class="warning">This only creates a draft. It does not connect to a wallet or broadcast a blockchain transaction.</div>
-   </div>
+    <label>Amount (USDT)</label>
+<input id="usdt-send-amount" type="number" min="0" step="0.01" placeholder="Amount in USDT">
+
+<label>Note (optional)</label>
+<textarea id="usdt-send-note" placeholder="Transaction note"></textarea>
+
+<button class="btn btn-green" onclick="prepareUsdtSend()">
+  Withdraw USDT
+</button>
+
+<div id="usdt-send-message"></div>
+
+<div class="warning">
+  USDT withdrawals use BNB Smart Chain (BEP20). Network gas is paid separately in BNB. Withdrawals are temporarily disabled while final security checks are completed.
+</div>
 
    <div class="card">
     <h2>BRIDGE User — Send USDT by Email</h2>
